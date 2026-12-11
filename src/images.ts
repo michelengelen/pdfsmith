@@ -106,6 +106,7 @@ export function notImage(): PDFSmithError {
     'An image of the document is not a PNG or JPEG file that the render can read. ' +
       'The file gets the alternative text of the image in a frame in its place. ' +
       'Convert the image to PNG or JPEG in the option `resolveImage`, for example with a canvas.',
+    'image',
   );
 }
 
@@ -114,6 +115,7 @@ function tooLarge(): PDFSmithError {
     'An image of the document is larger than 20 MB or than 25,000,000 pixels. ' +
       'The render limits the size of one image, so the file gets the alternative text of the image in a frame in its place. ' +
       'Make the image smaller in the option `resolveImage`.',
+    'image',
   );
 }
 
@@ -122,6 +124,7 @@ function noImage(): PDFSmithError {
     'The render got no image for an image of the document. ' +
       'The file gets the alternative text of the image in a frame in its place. ' +
       'Make the option `resolveImage` return the bytes of the image, or ignore this error to skip the image.',
+    'image',
   );
 }
 
@@ -337,6 +340,7 @@ async function fetchImage(src: string, { signal }: PDFImageContext): Promise<Uin
       'The server did not send an image of the document: the response has an error status. ' +
         'The file gets the alternative text of the image in a frame in its place. ' +
         'Make sure that the address of the image is correct, or load the image with the option `resolveImage`.',
+      'image',
     );
   }
   const body = response.body;
@@ -398,6 +402,7 @@ function serverImages(): (src: string, context: PDFImageContext) => Promise<Uint
         'The render loads only `data:` images outside a browser without the option `resolveImage`. ' +
           'A default request on a server can reach each host of the network of the server, so the file gets the alternative text of the image in a frame in its place. ' +
           'Pass the option `resolveImage`, and load only the images of the hosts that you allow.',
+        'image',
       );
     }
     return Promise.reject(error);
@@ -520,6 +525,7 @@ export async function loadImages(
         'The images of the document are larger than 200 MB together. ' +
           'The render limits the size of all images, so the file gets the alternative text of this image and of each image after it in a frame. ' +
           'Make the images smaller in the option `resolveImage`, or split the document.',
+        'image',
       );
     }
     if (onImageError !== undefined) {
@@ -531,6 +537,7 @@ export async function loadImages(
           'The document has more than 500 images. ' +
             'The render loads 500 images at most, so a document cannot send too many requests. ' +
             'The file gets the alternative text of each other image in a frame. Split the document, or ignore this error.',
+          'image',
         );
         error = tooMany;
       }

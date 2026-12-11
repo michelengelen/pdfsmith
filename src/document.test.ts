@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { BLOCK, PLAIN, heading, paragraph, run } from '../test/fixedMeasurer';
 import { CODE_BOX, QUOTE_BOX, TABLE_STYLE } from '../test/styles';
 import { PDFSmithError } from './PDFSmithError';
-import { readDocument } from './document';
+import { countTableColumns, readDocument } from './document';
 import { checkRenderInput } from './options';
 import type { PDFRenderInput } from './options';
 import { renderPDFBytes } from './render';
 import { flattenElements, makePNG, pageText, readPDF } from './testing/index';
-import type { PDFBlock, PDFNote } from './tree/types';
+import type { PDFBlock, PDFList, PDFNote, PDFParagraph } from './tree/types';
 
 function read(blocks: unknown, more: { notes?: unknown; images?: string[]; style?: unknown } = {}) {
   return readDocument({
@@ -133,6 +133,79 @@ describe('the defaults', () => {
     });
   });
 
+  it('makes the markers of the numbering of a list', () => {
+    const items = ['a', 'b', { blocks: ['c'], marker: { kind: 'text', text: '*' } }];
+    const markers = (numbering: string, listKind = 'ordered', start = 1) =>
+      (first({ kind: 'list', listKind, numbering, start, items }) as PDFList).items.map(
+        (item) => item.marker,
+      );
+    expect(markers('LowerAlpha', 'ordered', 26)).toEqual([
+      { kind: 'text', text: 'z.' },
+      { kind: 'text', text: 'aa.' },
+      { kind: 'text', text: '*' },
+    ]);
+    expect(markers('UpperRoman', 'ordered', 3)).toEqual([
+      { kind: 'text', text: 'III.' },
+      { kind: 'text', text: 'IV.' },
+      { kind: 'text', text: '*' },
+    ]);
+    expect(markers('LowerRoman', 'ordered', 0)[0]).toEqual({ kind: 'text', text: '0.' });
+    expect(markers('UpperAlpha')[1]).toEqual({ kind: 'text', text: 'B.' });
+    expect(markers('Square', 'bullet')[0]).toEqual({ kind: 'square' });
+    expect(markers('Circle', 'bullet')[0]).toEqual({ kind: 'circle' });
+    expect(markers('None', 'bullet')[0]).toEqual({ kind: 'text', text: '' });
+    expect(markers('Decimal', 'bullet', 9)[0]).toEqual({ kind: 'text', text: '9.' });
+    expect(markers('UpperRoman', 'task')[0]).toEqual({
+      kind: 'box',
+      checked: false,
+      alt: 'Not done',
+    });
+  });
+
+  it('gives a note reference the label of its note, as superscript text', () => {
+    const result = read(
+      [
+        {
+          kind: 'paragraph',
+          content: [
+            'A',
+            { kind: 'noteRef', note: 0 },
+            { kind: 'noteRef', note: 1 },
+            { kind: 'noteRef', note: 1, label: 'x', style: { verticalAlign: 'baseline' } },
+          ],
+        },
+      ],
+      { notes: [{ label: '*', blocks: ['One'] }, { blocks: ['Two'] }] },
+    );
+    expect(result.notes.map((note) => note.label)).toEqual(['*', '2']);
+    expect((result.blocks[0] as PDFParagraph).content.slice(1)).toMatchObject([
+      { label: '*', title: 'Footnote *', style: { verticalAlign: 'superscript' } },
+      { label: '2', title: 'Footnote 2', style: { verticalAlign: 'superscript' } },
+      { label: 'x', title: 'Footnote x', style: { verticalAlign: 'baseline' } },
+    ]);
+  });
+
+  it('checks the number of the widths of the columns', () => {
+    const rows = [
+      ['a', { content: 'b', colSpan: 2 }],
+      ['c', { content: 'd', rowSpan: 2 }, 'e'],
+      ['f', 'g'],
+    ];
+    expect(first({ kind: 'table', rows, columnWidths: [10, null, 30] })).toMatchObject({
+      columnWidths: [10, null, 30],
+    });
+    expect(() => first({ kind: 'table', rows, columnWidths: [10, 20] })).toThrow(
+      '`blocks[0].columnWidths` of the input has 2 widths, and the table has 3 columns',
+    );
+    expect(() => first({ kind: 'table', rows: [['a']], columnWidths: [10, 20] })).toThrow(
+      expect.objectContaining({ code: 'invalid-input' }),
+    );
+    expect(countTableColumns(rows)).toBe(3);
+    expect(countTableColumns([{ cells: ['a', 'b'] }, ['c']])).toBe(2);
+    expect(countTableColumns([[{ content: 'a', colSpan: 5000 }]])).toBe(1000);
+    expect(countTableColumns([])).toBe(0);
+  });
+
   it('makes the cells of a table, with header cells in the header rows', () => {
     const table = first({
       kind: 'table',
@@ -235,7 +308,13 @@ describe('the defaults', () => {
           content: [{ text: 'A link', style: { color: '#1155CC', underline: true } }],
         },
         { url: null, anchor: 'top', content: [{ style: { color: '#000000', underline: true } }] },
-        { kind: 'noteRef', note: 0, label: '1', title: 'Footnote 1', style: PLAIN },
+        {
+          kind: 'noteRef',
+          note: 0,
+          label: '1',
+          title: 'Footnote 1',
+          style: { ...PLAIN, verticalAlign: 'superscript' },
+        },
         { kind: 'anchor', name: 'top' },
         { kind: 'break', style: PLAIN },
       ],
@@ -514,6 +593,12 @@ describe('a wrong value', () => {
     );
   });
 
+  it('gives the code "invalid-input"', () => {
+    expect(() => read([{ kind: 'para' }])).toThrow(
+      expect.objectContaining({ code: 'invalid-input' }),
+    );
+  });
+
   it('says what happened, why, and what to do', () => {
     expect(() => read([{ kind: 'heading', level: 9, content: '' }])).toThrow(
       'pdfsmith: The value at `blocks[0].level` of the input is 9, not a number from 1 to 6. ' +
@@ -579,7 +664,7 @@ describe('a render of the input', () => {
         title: 'Report',
         author: ' Ada\u0000 Lovelace ',
         subject: 'The numbers of the year',
-        keywords: ['numbers', 'year', 7 as never],
+        keywords: ['numbers', 'year'],
         blocks: [],
       }),
     );

@@ -8,6 +8,7 @@
  *
  * Each position is in points from the top-left corner of the page.
  */
+import { PDFSmithError } from '../PDFSmithError';
 
 /** A name of PDF, for example `/Type`. */
 export class PDFName {
@@ -517,9 +518,18 @@ function colorHex(values: readonly number[]): string {
 
 /** Reads a PDF file from its bytes. */
 export async function readPDF(bytes: Uint8Array): Promise<PDFFile> {
-  const text = latin1(bytes);
+  const text = bytes instanceof Uint8Array ? latin1(bytes) : '';
   const version = /^%PDF-(\d\.\d)/.exec(text)?.[1] ?? '';
-  const start = Number(/startxref\s+(\d+)/g.exec(text.slice(text.lastIndexOf('startxref')))![1]);
+  const startText = /startxref\s+(\d+)/.exec(text.slice(text.lastIndexOf('startxref')))?.[1];
+  if (version === '' || startText === undefined) {
+    throw new PDFSmithError(
+      'The argument of `readPDF` is not the bytes of a PDF file. ' +
+        'The reader needs the header `%PDF-` at the start and the entry `startxref` at the end. ' +
+        'Pass the `Uint8Array` that `renderPDFBytes` returns.',
+      'invalid-file',
+    );
+  }
+  const start = Number(startText);
   const offsets = new Map<number, number>();
   const cache = new Map<number, PDFValue>();
   /** The object at a place of the file: a value, or a stream with its bytes. */

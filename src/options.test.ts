@@ -118,11 +118,15 @@ describe('a wrong option', () => {
     ['resolveImage', wrong({ resolveImage: 1 }), 'The option `resolveImage` is not a function'],
     ['onImageError', wrong({ onImageError: 1 }), 'The option `onImageError` is not a function'],
     ['signal', wrong({ signal: {} }), 'The option `signal` is not an `AbortSignal`'],
+    ['pagesize', wrong({ pagesize: 'a4' }), 'The render does not know the option `pagesize`'],
   ];
 
   it.each(cases)('throws for the option `%s`', (_name, options, message) => {
     expect(() => checkRenderOptions(options)).toThrow(PDFSmithError);
     expect(() => checkRenderOptions(options)).toThrow(message);
+    expect(() => checkRenderOptions(options)).toThrow(
+      expect.objectContaining({ code: 'invalid-option' }),
+    );
   });
 
   it('throws for options that are not an object', () => {
@@ -176,7 +180,21 @@ describe('the input', () => {
     expect(resolveInput({ blocks: [], title: ' A\u0000B\u009F ' }).title).toBe('AB');
     expect(resolveInput({ blocks: [], title: '\n' }).title).toBe(null);
     expect(resolveInput({ blocks: [], title: 'a'.repeat(1200) }).title!.length).toBe(1000);
-    expect(resolveInput(input({ blocks: [], title: 7 })).title).toBe(null);
+  });
+
+  it.each([
+    ['title', { title: 7 }],
+    ['author', { author: ['Ada'] }],
+    ['subject', { subject: {} }],
+    ['keywords', { keywords: ['one', 7] }],
+    ['keywords', { keywords: 7 }],
+  ])('gives an error for a field %s that is not a text', (name, fields) => {
+    expect(() => resolveInput(input({ blocks: [], ...fields }))).toThrow(
+      expect.objectContaining({
+        code: 'invalid-input',
+        message: expect.stringContaining(`\`${name}\``),
+      }),
+    );
   });
 
   it.each([

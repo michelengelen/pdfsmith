@@ -386,6 +386,7 @@ function pageSizeOf(value: unknown): PDFPageSize {
       'The option `pageSize` is not "a4", "letter", or a width and a height from 72 to 14,400 points. ' +
         'The render cannot make a page of another size. ' +
         'Pass "a4", "letter", or an object such as `{ width: 420, height: 595 }`, or remove the option to use A4.',
+      'invalid-option',
     );
   }
   return { width: size.width, height: size.height };
@@ -400,6 +401,7 @@ function fontFaces(fonts: unknown): PDFFontFace[] {
       'The option `fonts` is not a list of 64 fonts at most. ' +
         'The render reads each item as a font file with its family. ' +
         'Pass a list of objects with `family` and `data`, or remove the option to use the standard fonts.',
+      'invalid-option',
     );
   }
   const faces = fonts.map((font: Partial<PDFFont> | null): PDFFontFace => {
@@ -418,6 +420,7 @@ function fontFaces(fonts: unknown): PDFFontFace[] {
           'Each item needs a family name of letters, digits, spaces, `_`, or `-`, and the bytes of the font file in `data`. ' +
           'The `weight` is "normal" or "bold", and the `style` is "normal" or "italic". ' +
           'Correct the item, or remove it.',
+        'invalid-option',
       );
     }
     return {
@@ -436,6 +439,7 @@ function fontFaces(fonts: unknown): PDFFontFace[] {
         'Two items of the option `fonts` have the same family, weight, and style. ' +
           'The render cannot choose one of the two font files for the text. ' +
           'Remove one of the two items, or give it another family, weight, or style.',
+        'invalid-option',
       );
     }
     keys.add(key);
@@ -450,9 +454,27 @@ function checkFunction(value: unknown, name: string, use: string): void {
       `The option \`${name}\` is not a function. ` +
         `The render calls it ${use}. ` +
         'Pass a function, or remove the option.',
+      'invalid-option',
     );
   }
 }
+
+/** The names of the options. */
+const OPTION_KEYS = [
+  'pageSize',
+  'margin',
+  'fonts',
+  'font',
+  'codeFont',
+  'conformance',
+  'resolveImage',
+  'onImageError',
+  'header',
+  'footer',
+  'maxPages',
+  'onReport',
+  'signal',
+];
 
 /** Checks the options of a render and gives each one its default. */
 export function resolveOptions(options: PDFRenderOptions | undefined): PDFSettings {
@@ -461,7 +483,18 @@ export function resolveOptions(options: PDFRenderOptions | undefined): PDFSettin
       'The options of the render are not an object. ' +
         'The render reads each option from its keys. ' +
         'Pass an object, or no second argument.',
+      'invalid-option',
     );
+  }
+  for (const key in options) {
+    if (!OPTION_KEYS.includes(key)) {
+      throw new PDFSmithError(
+        `The render does not know the option \`${key}\`. ` +
+          'An option with a wrong name would have no effect on the file. ' +
+          `Use one of the names ${OPTION_KEYS.map((name) => `\`${name}\``).join(', ')}, or remove the option.`,
+        'invalid-option',
+      );
+    }
   }
   const { width, height } = pageSizeOf(options?.pageSize);
   const marginValue = options?.margin ?? DEFAULT_MARGIN;
@@ -478,6 +511,7 @@ export function resolveOptions(options: PDFRenderOptions | undefined): PDFSettin
       'The option `margin` is not a list of CSS lengths that leaves 1 inch for the text. ' +
         'The render needs one to four lengths such as "20mm" or "1in 0.75in", and a text area of 1 inch at least in each direction. ' +
         'Pass such a value, or remove the option to use 1 inch.',
+      'invalid-option',
     );
   }
   const header = options?.header;
@@ -496,6 +530,7 @@ export function resolveOptions(options: PDFRenderOptions | undefined): PDFSettin
       'The option `maxPages` is not a whole number from 1 to 100,000. ' +
         'The render stops when the file needs more pages than this number. ' +
         'Pass such a number, or remove the option for no limit.',
+      'invalid-option',
     );
   }
   const onReport = options?.onReport;
@@ -510,6 +545,7 @@ export function resolveOptions(options: PDFRenderOptions | undefined): PDFSettin
       'The option `signal` is not an `AbortSignal`. ' +
         'The render reads the signal to stop. ' +
         'Pass the `signal` of an `AbortController`, or remove the option.',
+      'invalid-option',
     );
   }
   const font = options?.font;
@@ -518,6 +554,7 @@ export function resolveOptions(options: PDFRenderOptions | undefined): PDFSettin
       'The option `font` is not a font name. ' +
         'The render takes the font of the text by this name, so it must be a text that is not empty. ' +
         'Pass the family of an item of the option `fonts`, or remove the option to use the first family.',
+      'invalid-option',
     );
   }
   const codeFont = options?.codeFont;
@@ -529,6 +566,7 @@ export function resolveOptions(options: PDFRenderOptions | undefined): PDFSettin
       'The option `codeFont` is not a font name. ' +
         'The render takes the font of code by this name, so it must be a text that is not empty. ' +
         'Pass the family of an item of the option `fonts`, or remove the option to use Courier.',
+      'invalid-option',
     );
   }
   const conformance = options?.conformance;
@@ -537,6 +575,7 @@ export function resolveOptions(options: PDFRenderOptions | undefined): PDFSettin
       'The option `conformance` is not the name of a standard that the render knows. ' +
         'The render writes the identifier of the standard into the file, so it must know the name. ' +
         'Pass "pdf-ua-1", or remove the option for a file without a claim.',
+      'invalid-option',
     );
   }
   return {
@@ -604,6 +643,7 @@ export function resolveInput(
       'The input of the render has no list `blocks`. ' +
         'The render reads the content of the file from the blocks of the layout tree. ' +
         'Pass an object such as `{ blocks: [] }`.',
+      'invalid-input',
     );
   }
   const lang = input.lang ?? 'en';
@@ -612,6 +652,7 @@ export function resolveInput(
       'The field `lang` of the input is not a language tag. ' +
         'The file gives the language to a screen reader, so it must be a tag such as "en" or "de-CH". ' +
         'Pass a language tag, or remove the field to use "en".',
+      'invalid-input',
     );
   }
   const direction = input.direction ?? 'ltr';
@@ -620,6 +661,7 @@ export function resolveInput(
       'The field `direction` of the input is not "ltr" or "rtl". ' +
         'The footer and the notes get this direction, so it must be one of the two directions. ' +
         'Pass "ltr" or "rtl", or remove the field to use "ltr".',
+      'invalid-input',
     );
   }
   const images = input.images ?? [];
@@ -628,6 +670,7 @@ export function resolveInput(
       'The field `images` of the input is not a list of addresses. ' +
         'The render reads the address of each image from this list. ' +
         'Pass a list of texts, or remove the field.',
+      'invalid-input',
     );
   }
   for (const key in input) {
@@ -636,10 +679,35 @@ export function resolveInput(
         `The input has the field \`${key}\`, which the render does not know. ` +
           'A field with a wrong name would have no effect on the file. ' +
           `Use one of the names ${INPUT_KEYS.map((name) => `\`${name}\``).join(', ')}, or remove the field.`,
+        'invalid-input',
       );
     }
   }
-  const keywords = input.keywords;
+  for (const key of ['title', 'author', 'subject'] as const) {
+    const value: unknown = input[key];
+    if (value !== undefined && value !== null && typeof value !== 'string') {
+      throw new PDFSmithError(
+        `The field \`${key}\` of the input is not a text. ` +
+          'A reader shows this property of the file, so the render cannot use another value. ' +
+          'Pass a text, or remove the field.',
+        'invalid-input',
+      );
+    }
+  }
+  const keywords: unknown = input.keywords;
+  if (
+    keywords !== undefined &&
+    keywords !== null &&
+    typeof keywords !== 'string' &&
+    !(Array.isArray(keywords) && keywords.every((item) => typeof item === 'string'))
+  ) {
+    throw new PDFSmithError(
+      'The field `keywords` of the input is not a text or a list of texts. ' +
+        'The file has the keywords as one of its properties, so the render cannot use another value. ' +
+        'Pass a text or a list of texts, or remove the field.',
+      'invalid-input',
+    );
+  }
   // The check of each block, each note, and each value of a style.
   const document = readDocument({
     direction,
@@ -653,11 +721,7 @@ export function resolveInput(
     title: propertyOf(input.title),
     author: propertyOf(input.author),
     subject: propertyOf(input.subject),
-    keywords: propertyOf(
-      Array.isArray(keywords)
-        ? keywords.filter((item) => typeof item === 'string').join(', ')
-        : keywords,
-    ),
+    keywords: propertyOf(Array.isArray(keywords) ? keywords.join(', ') : keywords),
     lang,
     direction,
     blocks: document.blocks,

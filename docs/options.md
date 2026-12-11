@@ -500,7 +500,7 @@ pdfsmith: The option `margin` is not a list of CSS lengths that leaves 1 inch fo
 
 - The function throws a `PDFSmithError` for the first wrong option. It returns nothing for correct options.
 - `renderPDF` and `renderPDFBytes` do the same checks before they call an option.
-- The function does not find an option with a name that the render does not know. The render ignores such an option. TypeScript finds it.
+- An option with a name that the render does not know is an error. So a wrong name does not stay hidden.
 - The function does not read the font files. A font file that the render cannot read gives a `PDFSmithError` in the render.
 - `checkRenderInput` does the same for the input. See [Input](./input.md).
 
@@ -520,33 +520,34 @@ try {
   if (!(error instanceof PDFSmithError)) {
     throw error;
   }
-  console.error(error.name);
+  console.error(error.code);
   console.error(error.message);
 }
 ```
 
-The sample writes the name and the message of the error:
+The sample writes the code and the message of the error:
 
 ```text
-PDFSmithError
+invalid-input
 pdfsmith: The value at `blocks[0].level` of the input is 7, not a number from 1 to 6. The render makes the file from the input, so it cannot use this value. Pass a number from 1 to 6, or remove the field.
 ```
 
 - Each message starts with `pdfsmith: `. It says what happened, why it is a problem, and how to correct it.
 - The message for a wrong value of the input has the path of the value.
-- The error has no code. To tell a wrong input from another cause, call `checkRenderInput` before the render.
+- The `code` of the error tells the cause. A program reads the code, not the message. The message can change in a new version.
 
-The table shows what each case gives:
+### The codes of an error
 
-| Case                                                                 | Result                                                                  |
-| :------------------------------------------------------------------- | :---------------------------------------------------------------------- |
-| A wrong option                                                       | A `PDFSmithError`, before the render calls an option                    |
-| A wrong value of the input, or a field with a wrong name             | A `PDFSmithError` with the path of the value                            |
-| A font file that the render cannot read                              | A `PDFSmithError`                                                       |
-| A file of more pages than `maxPages`                                 | A `PDFSmithError`                                                       |
-| An input that breaks a rule of `conformance`                         | A `PDFSmithError`                                                       |
-| A render in jsdom                                                    | A `PDFSmithError`                                                       |
-| A `signal` that aborts                                               | The reason of the signal                                                |
-| An error in `header`, `footer`, `onReport`, or `onImageError`        | The error of your function                                              |
-| An error in `resolveImage`, or an image that does not load           | No error. The render skips the image, and `onImageError` gets the error |
-| A character without a glyph, or a font that the render does not have | No error. `onReport` gets an entry                                      |
+| Case                                                                 | Result                                                                                                                  |
+| :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| A wrong option, or an option with a wrong name                       | A `PDFSmithError` with the code `'invalid-option'`                                                                      |
+| A wrong value of the input, or a field with a wrong name             | A `PDFSmithError` with the code `'invalid-input'` and the path                                                          |
+| A font file that the render cannot read                              | A `PDFSmithError` with the code `'invalid-option'`                                                                      |
+| A file of more pages than `maxPages`                                 | A `PDFSmithError` with the code `'page-limit'`                                                                          |
+| An input that breaks a rule of `conformance`                         | A `PDFSmithError` with the code `'conformance'`                                                                         |
+| A render in jsdom                                                    | A `PDFSmithError` with the code `'environment'`                                                                         |
+| Bytes that `readPDF` of `pdfsmith/testing` cannot read               | A `PDFSmithError` with the code `'invalid-file'`                                                                        |
+| A `signal` that aborts                                               | The reason of the signal                                                                                                |
+| An error in `header`, `footer`, `onReport`, or `onImageError`        | The error of your function                                                                                              |
+| An error in `resolveImage`, or an image that does not load           | No error. The render skips the image, and `onImageError` gets the error. A `PDFSmithError` there has the code `'image'` |
+| A character without a glyph, or a font that the render does not have | No error. `onReport` gets an entry                                                                                      |

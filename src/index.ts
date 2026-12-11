@@ -4,6 +4,7 @@
  */
 export { renderPDF, renderPDFBytes } from './render';
 export { checkRenderInput, checkRenderOptions } from './options';
+export { countTableColumns } from './document';
 export type {
   PDFFont,
   PDFFooterPage,
@@ -47,4 +48,5 @@ export type {
 export type { PDFImageContext, PDFImageResult } from './images';
 export { hasPlatformBytes } from './surface/surface';
 export { PDFSmithError } from './PDFSmithError';
+export type { PDFSmithErrorCode } from './PDFSmithError';
 export type * from './tree/types';

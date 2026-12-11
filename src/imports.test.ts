@@ -103,13 +103,20 @@ function ruleOf(file: string, item: ImportOf): string | null {
         : `the module ${specifier}`;
     case 'testing':
       // The entry for the tests of an application: no layer, no render, and no library.
-      return relative && targetLayer === 'testing' ? null : `an import of ${specifier}`;
+      return relative && (targetLayer === 'testing' || target === 'PDFSmithError')
+        ? null
+        : `an import of ${specifier}`;
     case 'html':
       // The reader of HTML: the input and its types, and the parser. It does not load the render.
       if (!relative) {
         return specifier === 'parse5' ? null : `the module ${specifier}`;
       }
-      if (targetLayer === 'html' || target === 'document' || target === 'PDFSmithError') {
+      if (
+        targetLayer === 'html' ||
+        target === 'document' ||
+        target === 'numbering' ||
+        target === 'PDFSmithError'
+      ) {
         return null;
       }
       return typeOnly && (target === 'options' || target === 'tree/types')

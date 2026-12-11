@@ -10,6 +10,7 @@
 import { parse } from 'parse5';
 import { PDFSmithError } from '../PDFSmithError';
 import { HEADING_SIZES, TEXT_SIZE } from '../document';
+import { counterText } from '../numbering';
 import type {
   PDFBlockInput,
   PDFBlockStyleInput,
@@ -971,44 +972,6 @@ function integerOf(value: string | undefined): number | undefined {
   return Number.isFinite(number) ? clamp(number, -MAX_COUNTER, MAX_COUNTER) : undefined;
 }
 
-const ROMAN: readonly (readonly [number, string])[] = [
-  [1000, 'm'],
-  [900, 'cm'],
-  [500, 'd'],
-  [400, 'cd'],
-  [100, 'c'],
-  [90, 'xc'],
-  [50, 'l'],
-  [40, 'xl'],
-  [10, 'x'],
-  [9, 'ix'],
-  [5, 'v'],
-  [4, 'iv'],
-  [1, 'i'],
-];
-
-/** The text of the number of an item of an ordered list. */
-function counterText(value: number, numbering: PDFListNumbering): string {
-  const lower = numbering === 'LowerAlpha' || numbering === 'LowerRoman';
-  let text = '';
-  if ((numbering === 'LowerRoman' || numbering === 'UpperRoman') && value >= 1 && value <= 3999) {
-    let rest = value;
-    for (const [amount, letters] of ROMAN) {
-      while (rest >= amount) {
-        text += letters;
-        rest -= amount;
-      }
-    }
-  } else if ((numbering === 'LowerAlpha' || numbering === 'UpperAlpha') && value >= 1) {
-    for (let rest = value; rest > 0; rest = Math.floor((rest - 1) / 26)) {
-      text = String.fromCharCode(97 + ((rest - 1) % 26)) + text;
-    }
-  } else {
-    return String(value);
-  }
-  return lower ? text : text.toUpperCase();
-}
-
 const LIST_TYPES: ReadonlyMap<string, PDFListNumbering> = new Map([
   ['1', 'Decimal'],
   ['a', 'LowerAlpha'],
@@ -1649,6 +1612,7 @@ export function readHTML(html: string, options: ReadHTMLOptions = {}): PDFRender
       'The first argument of `readHTML` is not a text. ' +
         'The reader makes the input of a render from a text of HTML. ' +
         'Pass the HTML as a string.',
+      'invalid-input',
     );
   }
   if (typeof options !== 'object' || options === null) {
@@ -1656,6 +1620,7 @@ export function readHTML(html: string, options: ReadHTMLOptions = {}): PDFRender
       'The options of `readHTML` are not an object. ' +
         'The reader takes the address of the document and the function `onSkip` from them. ' +
         'Pass an object, or no second argument.',
+      'invalid-option',
     );
   }
   const { onSkip } = options;
@@ -1672,6 +1637,7 @@ export function readHTML(html: string, options: ReadHTMLOptions = {}): PDFRender
         'The option `baseURL` of `readHTML` is not an absolute URL. ' +
           'The reader resolves each relative address of the document with it. ' +
           'Pass a URL such as "https://example.com/docs/", or remove the option.',
+        'invalid-option',
       );
     }
   }
@@ -1680,6 +1646,7 @@ export function readHTML(html: string, options: ReadHTMLOptions = {}): PDFRender
       'The option `onSkip` of `readHTML` is not a function. ' +
         'The reader calls it for each element that it does not put into the file. ' +
         'Pass a function, or remove the option.',
+      'invalid-option',
     );
   }
 

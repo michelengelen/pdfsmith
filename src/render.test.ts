@@ -163,6 +163,7 @@ describe('the file', () => {
       (thrown: unknown) => thrown,
     );
     expect(reason).toBeInstanceOf(PDFSmithError);
+    expect((reason as PDFSmithError).code).toBe('page-limit');
     expect((reason as Error).message).toContain(
       'The file needs more than 2 pages, and the option `maxPages` is 2.',
     );
@@ -301,5 +302,33 @@ describe('the fonts', () => {
     );
     await expect(done).rejects.toBeInstanceOf(PDFSmithError);
     await expect(done).rejects.toThrow('pdfsmith: The font file of the family "Broken"');
+  });
+});
+
+describe('the reader of the tests', () => {
+  it('gives a clear error for bytes that are not a PDF file', async () => {
+    for (const bytes of [new Uint8Array(0), new TextEncoder().encode('<html></html>')]) {
+      // eslint-disable-next-line no-await-in-loop
+      const reason = await readPDF(bytes).catch((thrown: unknown) => thrown);
+      expect(reason).toBeInstanceOf(Error);
+      expect(reason).toMatchObject({ name: 'PDFSmithError', code: 'invalid-file' });
+      expect((reason as Error).message).toContain('is not the bytes of a PDF file');
+    }
+  });
+
+  it('reads the superscript number of a note reference above the line', async () => {
+    const file = await readPDF(
+      await renderPDFBytes({
+        blocks: [{ kind: 'paragraph', content: ['Text', { kind: 'noteRef', note: 0 }] }],
+        notes: [{ label: '*', blocks: ['A note'] }],
+      }),
+    );
+    const items = file.pages[0].texts;
+    const text = items.find((item) => item.text.startsWith('Text'))!;
+    const star = items.filter((item) => item.text === '*');
+    // The reference and the label of the note.
+    expect(star.length).toBe(2);
+    expect(star[0].size).toBeLessThan(text.size);
+    expect(star[0].y).toBeLessThan(text.y);
   });
 });

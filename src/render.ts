@@ -81,6 +81,7 @@ export async function renderPDFBytes(
       'The render cannot run in this environment: its byte arrays are not the byte arrays of the platform. ' +
         'This is the case in jsdom, and the file would be broken there. ' +
         'Run the render in a browser or in Node without jsdom, for example in a test environment of Node.',
+      'environment',
     );
   }
   const { signal, onReport, header, footer, maxPages } = settings;
@@ -90,6 +91,7 @@ export async function renderPDFBytes(
         `The file needs more than ${maxPages} pages, and the option \`maxPages\` is ${maxPages}. ` +
           'The render stops, so a small input cannot ask for a large file. ' +
           'Make the input shorter, or pass a higher number.',
+        'page-limit',
       );
     }
   };
@@ -118,6 +120,7 @@ export async function renderPDFBytes(
         `The font file of the family "${face.family}" in the option \`fonts\` cannot be read. ` +
           'The render reads TrueType and OpenType files with one font, and it embeds a subset of the font. ' +
           'Pass the bytes of a .ttf or .otf file, or remove the item.',
+        'invalid-option',
       );
     }
     files.set(face, file);

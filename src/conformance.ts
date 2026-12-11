@@ -21,6 +21,7 @@ export function checkAccessibleInput(document: PDFDocumentSettings): void {
       `${START}the input has no title. ` +
         'A file of PDF/UA-1 must have a title, which a reader shows in place of the file name. ' +
         'Give the field `title` of the input.',
+      'conformance',
     );
   }
   if (document.withoutAlt.length > 0) {
@@ -28,6 +29,7 @@ export function checkAccessibleInput(document: PDFDocumentSettings): void {
       `${START}the image ${show(document.withoutAlt[0])} has no alternative text. ` +
         'A screen reader cannot tell the content of the image. ' +
         'Give the field `alt` of the image, or an empty text for an image that only decorates the page.',
+      'conformance',
     );
   }
   if (document.skippedHeadings.length > 0) {
@@ -40,6 +42,7 @@ export function checkAccessibleInput(document: PDFDocumentSettings): void {
         : `${START}the heading ${show(text)} has the level ${level} after a heading of level ${previous}. ` +
             'A file of PDF/UA-1 does not skip a heading level, or a screen reader gives a wrong outline. ' +
             `Give the heading the level ${previous + 1} at most.`,
+      'conformance',
     );
   }
 }
@@ -52,6 +55,7 @@ export function checkAccessibleFonts(standardFonts: readonly string[]): void {
         'A file of PDF/UA-1 holds each of its fonts, so each reader shows the same text. ' +
         'Pass the font files with the option `fonts`. The option `font` names the family of the text, ' +
         'and the option `codeFont` names the family of code.',
+      'conformance',
     );
   }
 }

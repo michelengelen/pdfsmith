@@ -237,8 +237,7 @@ The input is JSON, so a client can send it to a server. A small input can ask fo
        response.writeHead(200, { 'Content-Type': 'application/pdf' });
        response.end(bytes);
      } catch (error) {
-       if (error instanceof PDFSmithError) {
-         // With these options, the cause is a file of more than `maxPages` pages.
+       if (error instanceof PDFSmithError && error.code === 'page-limit') {
          send(response, 413, error.message);
        } else if (error instanceof Error && error.name === 'TimeoutError') {
          send(response, 503, 'The render took more than 10 seconds.');
@@ -273,7 +272,7 @@ The sample has these limits:
 | `signal: AbortSignal.timeout(10_000)` | The render stops after 10 seconds. The promise rejects with the reason of the signal. |
 
 - `checkRenderInput` does the checks of the render without a render. `renderPDFBytes` does the same checks again.
-- A `PDFSmithError` has no code. The sample checks the input first, so an error of the render has another cause.
+- The `code` of a `PDFSmithError` tells the cause. The sample sends status 413 for the code `'page-limit'`.
 - The reason of `AbortSignal.timeout` is an error with the name `TimeoutError`. It is not a `PDFSmithError`.
 - Outside a browser, the default of `resolveImage` reads only `data:` URLs. So the input of a client cannot make the server send a request.
 - To load images on a server, pass a function that accepts only your folders or your hosts. See [Load the images](./options.md#load-the-images-resolveimage-and-onimageerror).

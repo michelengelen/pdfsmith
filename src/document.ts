@@ -10,6 +10,7 @@
  */
 import { PDFSmithError } from './PDFSmithError';
 import { STANDARD_CODE_FAMILY } from './fonts';
+import { counterText } from './numbering';
 import type {
   PDFAlign,
   PDFAnchor,
@@ -87,7 +88,7 @@ export interface PDFNoteRefInput {
   readonly note: number;
   /**
    * The number of the note as text.
-   * @default The index of the note plus 1.
+   * @default The label of the note.
    */
   readonly label?: string | undefined;
   /**
@@ -95,6 +96,7 @@ export interface PDFNoteRefInput {
    * @default 'Footnote' and the label.
    */
   readonly title?: string | undefined;
+  /** The look of the number. The default is superscript text in the look of the text around it. */
   readonly style?: PDFRunStyleInput | undefined;
 }
 
@@ -170,7 +172,11 @@ export interface PDFListInput {
   readonly kind: 'list';
   /** @default 'bullet' */
   readonly listKind?: 'bullet' | 'ordered' | 'task' | undefined;
-  /** The numbering that the file names to a screen reader. The default comes from `listKind`. */
+  /**
+   * The numbering of the list: the marker of each item without a marker of its own, and the name
+   * of the numbering for a screen reader. A task list always has boxes.
+   * @default 'Disc' for a bullet list, 'Decimal' for an ordered list, 'None' for a task list.
+   */
   readonly numbering?: PDFListNumbering | undefined;
   /**
    * The number of the first item of an ordered list.
@@ -610,6 +616,7 @@ function fail(path: string, problem: string, solution: string): never {
     `The value at \`${place}\` of the input ${problem}. ` +
       'The render makes the file from the input, so it cannot use this value. ' +
       solution,
+    'invalid-input',
   );
 }
 
@@ -767,8 +774,8 @@ interface Context {
   readonly images: string[];
   /** The index of each address. */
   readonly sources: Map<string, number>;
-  /** The number of notes of the input. */
-  readonly notes: number;
+  /** The label of each note of the input. */
+  readonly noteLabels: readonly string[];
   /** The look of the text of a code block. */
   readonly codeRun: PDFRunStyle;
   /** The index of each image without an alternative text. */
@@ -955,16 +962,18 @@ function inlines(value: unknown, path: string, base: PDFRunStyle, context: Conte
     }
     if (kind === 'noteRef') {
       const part = fields(item, at, ['kind', 'note', 'label', 'title', 'style']);
-      if (part.note === undefined || context.notes === 0) {
+      if (part.note === undefined || context.noteLabels.length === 0) {
         return fail(
           `${at}.note`,
           'names a note, and the input has no note of this index',
           'Pass the index of a note of the list `notes`.',
         );
       }
-      const note = integer(part.note, `${at}.note`, 0, context.notes - 1, 0);
+      const note = integer(part.note, `${at}.note`, 0, context.noteLabels.length - 1, 0);
       const label =
-        part.label === undefined ? String(note + 1) : string(part.label, `${at}.label`, MAX_NAME);
+        part.label === undefined
+          ? context.noteLabels[note]
+          : string(part.label, `${at}.label`, MAX_NAME);
       return {
         kind,
         note,
@@ -973,7 +982,7 @@ function inlines(value: unknown, path: string, base: PDFRunStyle, context: Conte
           part.title === undefined
             ? `Footnote ${label}`
             : string(part.title, `${at}.title`, MAX_ALT),
-        style: runStyle(part.style, `${at}.style`, base),
+        style: runStyle(part.style, `${at}.style`, { ...base, verticalAlign: 'superscript' }),
       };
     }
     if (kind === 'link') {
@@ -1085,17 +1094,28 @@ function caption(value: unknown, path: string, place: Place, context: Context): 
 }
 
 /** The default marker of an item of a list of a kind. */
+/** The marker of an item without a marker of its own: the box of a task, or the numbering. */
 function marker(
   listKind: 'bullet' | 'ordered' | 'task',
+  numbering: PDFListNumbering,
   index: number,
   checked: boolean,
 ): PDFListMarker {
-  if (listKind === 'ordered') {
-    return { kind: 'text', text: `${index}.` };
+  if (listKind === 'task') {
+    return { kind: 'box', checked, alt: checked ? 'Done' : 'Not done' };
   }
-  return listKind === 'task'
-    ? { kind: 'box', checked, alt: checked ? 'Done' : 'Not done' }
-    : { kind: 'disc' };
+  switch (numbering) {
+    case 'None':
+      return { kind: 'text', text: '' };
+    case 'Disc':
+      return { kind: 'disc' };
+    case 'Circle':
+      return { kind: 'circle' };
+    case 'Square':
+      return { kind: 'square' };
+    default:
+      return { kind: 'text', text: `${counterText(index, numbering)}.` };
+  }
 }
 
 function listMarker(value: unknown, path: string): PDFListMarker {
@@ -1238,6 +1258,7 @@ function block(value: unknown, path: string, place: Place, context: Context): PD
         'bullet',
       );
       const start = integer(item.start, `${path}.start`, 0, 1e9, 1);
+      const numbering = oneOf(item.numbering, `${path}.numbering`, NUMBERINGS, NUMBERING[listKind]);
       // A paragraph of an item is closer to the next one than a paragraph of the document.
       const itemPlace: Place = { text: { ...text, spaceAfter: 3, indent: 0 }, depth: inside.depth };
       const items = list(item.items, `${path}.items`).map((entry, index): PDFListItem => {
@@ -1245,7 +1266,7 @@ function block(value: unknown, path: string, place: Place, context: Context): PD
         if (typeof entry === 'string' || Array.isArray(entry)) {
           return {
             kind: 'listItem',
-            marker: marker(listKind, start + index, false),
+            marker: marker(listKind, numbering, start + index, false),
             blocks:
               typeof entry === 'string'
                 ? [block(entry, at, itemPlace, context)]
@@ -1264,7 +1285,12 @@ function block(value: unknown, path: string, place: Place, context: Context): PD
           kind: 'listItem',
           marker:
             own.marker === undefined
-              ? marker(listKind, start + index, boolean(own.checked, `${at}.checked`, false))
+              ? marker(
+                  listKind,
+                  numbering,
+                  start + index,
+                  boolean(own.checked, `${at}.checked`, false),
+                )
               : listMarker(own.marker, `${at}.marker`),
           blocks: blocks(own.blocks, `${at}.blocks`, itemPlace, context),
         };
@@ -1272,7 +1298,7 @@ function block(value: unknown, path: string, place: Place, context: Context): PD
       return {
         kind,
         listKind,
-        numbering: oneOf(item.numbering, `${path}.numbering`, NUMBERINGS, NUMBERING[listKind]),
+        numbering,
         style: blockStyle(item.style, `${path}.style`, {
           ...text,
           spaceBefore: 0,
@@ -1541,6 +1567,14 @@ function table(value: Fields, path: string, place: Place, context: Context): PDF
         'Pass a number or `null` for each column.',
       );
     }
+    const columns = countTableColumns(item.rows as readonly PDFTableRowInput[]);
+    if (columns > 0 && widths.length !== columns) {
+      return fail(
+        `${path}.columnWidths`,
+        `has ${widths.length} widths, and the table has ${columns} columns`,
+        'Pass one number or `null` for each column, or remove the field.',
+      );
+    }
   }
   return {
     kind: 'table',
@@ -1554,6 +1588,49 @@ function table(value: Fields, path: string, place: Place, context: Context): PDF
     direction: own,
     layout: boolean(item.layout, `${path}.layout`, false),
   };
+}
+
+/** A span of a cell of the input as a whole number from 1 to `MAX_SPAN`, as the check reads it. */
+function spanOf(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(Math.max(Math.trunc(value), 1), MAX_SPAN)
+    : 1;
+}
+
+/**
+ * Returns the number of columns of a table: the length that its `columnWidths` must have. Each
+ * cell takes the first free column of its row, after the row spans from above. A program that
+ * makes a table pass its widths only when their number is this count.
+ */
+export function countTableColumns(rows: readonly PDFTableRowInput[]): number {
+  // The first row where each column is free again, after a row span.
+  const busy: number[] = [];
+  let width = 0;
+  rows.forEach((row, r) => {
+    const cells = Array.isArray(row) ? row : (row as { cells: PDFTableCellInput[] }).cells;
+    let col = 0;
+    for (const cell of Array.isArray(cells) ? cells : []) {
+      while (col < MAX_COLUMNS && (busy[col] ?? 0) > r) {
+        col += 1;
+      }
+      if (col >= MAX_COLUMNS) {
+        break;
+      }
+      const own = typeof cell === 'object' && cell !== null ? cell : null;
+      const colSpan = spanOf(own?.colSpan);
+      let span = 1;
+      while (span < colSpan && col + span < MAX_COLUMNS && (busy[col + span] ?? 0) <= r) {
+        span += 1;
+      }
+      const until = r + Math.min(spanOf(own?.rowSpan), rows.length - r);
+      for (let c = col; c < col + span; c += 1) {
+        busy[c] = until;
+      }
+      col += span;
+      width = Math.max(width, col);
+    }
+  });
+  return width;
 }
 
 /**
@@ -1574,10 +1651,16 @@ export function readDocument(input: PDFDocumentParts): PDFDocument {
   });
   const noteList = input.notes === undefined ? [] : list(input.notes, 'notes');
   const images = [...input.images];
+  // A reference in the body takes the label of its note.
+  const noteLabels = noteList.map((item, index) =>
+    isFields(item) && item.label !== undefined
+      ? string(item.label, `notes[${index}].label`, MAX_NAME)
+      : String(index + 1),
+  );
   const context: Context = {
     images,
     sources: new Map(images.map((src, index) => [src, index])),
-    notes: noteList.length,
+    noteLabels,
     codeRun: input.codeFamily === undefined ? CODE_RUN : { ...PLAIN, family: input.codeFamily },
     withoutAlt: new Set(),
     anchors: new Set(),
@@ -1593,10 +1676,7 @@ export function readDocument(input: PDFDocumentParts): PDFDocument {
     const path = `notes[${index}]`;
     const note = fields(item, path, ['label', 'size', 'blocks']);
     return {
-      label:
-        note.label === undefined
-          ? String(index + 1)
-          : string(note.label, `${path}.label`, MAX_NAME),
+      label: noteLabels[index],
       size: number(note.size, `${path}.size`, 0.5, MAX_FONT_SIZE, size),
       blocks: blocks(note.blocks, `${path}.blocks`, notePlace, context),
     };

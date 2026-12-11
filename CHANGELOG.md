@@ -4,6 +4,14 @@ This file has each change that a user of the package sees. The versions follow [
 
 ## Unreleased
 
+- Add the field `code` of `PDFSmithError`: `'invalid-input'`, `'invalid-option'`, `'conformance'`, `'page-limit'`, `'image'`, `'invalid-file'`, or `'environment'`.
+- Make the markers of a list from its `numbering`: letters, Roman numbers, circles, and squares.
+- Make a note reference superscript text by default, and give it the `label` of its note.
+- Give an error for `columnWidths` with a different number of entries than the columns of the table.
+- Add `countTableColumns`, which returns the number of columns of a table.
+- Give an error for an option with a name that the render does not know.
+- Give an error for a `title`, `author`, `subject`, or `keywords` that is not a text.
+- Give a `PDFSmithError` in `readPDF` of `pdfsmith/testing` for bytes that are not a PDF file.
 - Add `renderPDF` and `renderPDFBytes`: a layout tree of plain data becomes a tagged PDF 1.7 file.
 - Add the options `pageSize`, `margin`, `fonts`, `font`, `resolveImage`, `onImageError`, `footer`, `onReport`, and `signal`.
 - Add `checkRenderOptions`, which checks the options without a render.

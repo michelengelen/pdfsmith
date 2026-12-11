@@ -288,7 +288,7 @@ const input: PDFRenderInput = {
 
 ### Letters, Roman numbers, and other markers
 
-The render writes decimal numbers for an ordered list. For other markers, give each item its `marker`. Then set `numbering` to the name of the markers.
+Set `numbering` to select the markers of a list. The render makes the marker of each item from it.
 
 ```ts
 const input: PDFRenderInput = {
@@ -297,25 +297,30 @@ const input: PDFRenderInput = {
       kind: 'list',
       listKind: 'ordered',
       numbering: 'LowerAlpha',
-      items: [
-        { marker: { kind: 'text', text: 'a.' }, blocks: ['The first choice'] },
-        { marker: { kind: 'text', text: 'b.' }, blocks: ['The second choice'] },
-      ],
+      items: ['The first choice', 'The second choice'],
+    },
+    {
+      kind: 'list',
+      listKind: 'ordered',
+      numbering: 'UpperRoman',
+      start: 4,
+      items: ['Part IV', 'Part V'],
     },
     {
       kind: 'list',
       numbering: 'Square',
-      items: [
-        { marker: { kind: 'square' }, blocks: ['A square in place of a disc'] },
-        { marker: { kind: 'square' }, blocks: ['One more square'] },
-      ],
+      items: ['A square in place of a disc', 'One more square'],
     },
   ],
 };
 ```
 
-- A `marker` is a text (`{ kind: 'text', text }`), a shape (`'disc'`, `'circle'`, or `'square'`), or a box (`{ kind: 'box', checked, alt }`).
-- The `numbering` does not change the markers. It is the name that the file gives to a screen reader.
+- The first list has the markers `a.` and `b.`. The second list has `IV.` and `V.`.
+- The `start` is the number of the first item, also for letters and Roman numbers.
+- A number that the numbering cannot show is a decimal number: 0, and a Roman number above 3,999.
+- The file also gives the `numbering` to a screen reader.
+- To give one item another marker, set its `marker`: a text (`{ kind: 'text', text }`), a shape (`'disc'`, `'circle'`, or `'square'`), or a box (`{ kind: 'box', checked, alt }`).
+- A task list always has boxes.
 - The values of `numbering` are `'None'`, `'Disc'`, `'Circle'`, `'Square'`, `'Decimal'`, `'LowerAlpha'`, `'UpperAlpha'`, `'LowerRoman'`, and `'UpperRoman'`.
 - The default of `numbering` is `'Disc'` for bullets, `'Decimal'` for an ordered list, and `'None'` for a task list.
 
@@ -382,7 +387,7 @@ const input: PDFRenderInput = {
 - The text of a header cell is bold. The file names each header cell to a screen reader.
 - A cell of a header row is a header of its column. A cell with `header: true` in a row below is a header of its row.
 - A table is as wide as the text of the page. A column without a width gets an equal part of the free width.
-- Give `columnWidths` one entry for each column. The render ignores a list with a different number of entries.
+- Give `columnWidths` one entry for each column. A list with a different number of entries gives an error. A program that makes tables can call `countTableColumns(rows)` for the number.
 - With a width for each column, a narrow table keeps its widths. A table that is too wide gets a smaller scale.
 - A row can have fewer cells than the other rows. The render then makes the grid complete.
 - The default `style` has lines of 0.5 points in the color `#999999`. The value `border: null` removes the lines.
@@ -635,9 +640,9 @@ const input: PDFRenderInput = {
       kind: 'paragraph',
       content: [
         'The orders went up in each region',
-        { kind: 'noteRef', note: 0, style: { verticalAlign: 'superscript' } },
+        { kind: 'noteRef', note: 0 },
         ', also in December',
-        { kind: 'noteRef', note: 1, label: '*', style: { verticalAlign: 'superscript' } },
+        { kind: 'noteRef', note: 1 },
         '.',
       ],
     },
@@ -647,10 +652,10 @@ const input: PDFRenderInput = {
 
 - The field `note` of a reference is the index of the note in the list `notes`. The first index is 0.
 - A reference is the number of its note, as a link to the note.
-- A reference has the look of the text around it. The `style` of the sample makes it a small number above the line.
+- A reference is a small number above the line, in the look of the text around it. Set `style: { verticalAlign: 'baseline' }` for a number in the line.
 - A note is at the foot of the page of its reference, in smaller text.
-- The default `label` of a note and of a reference is the index plus 1.
-- A reference does not take the `label` of its note. Give the same `label` to the note and to each reference.
+- The default `label` of a note is the index plus 1. A reference takes the `label` of its note, so the second reference of the sample is `*`.
+- A reference can have its own `label`. Then it shows that text.
 - The `title` of a reference is its description for a screen reader. The default is "Footnote" and the label.
 - A note has `blocks`, so it can hold paragraphs, lists, and links.
 - A note without a reference is not in the file.
@@ -770,6 +775,7 @@ The program prints this message:
 > pdfsmith: The value at `blocks[0].rows[0][1].colSpan` of the input is 0, not a number from 1 to 1000. The render makes the file from the input, so it cannot use this value. Pass a number from 1 to 1000, or remove the field.
 
 - The message has the path of the wrong value, the problem, and the solution.
+- The `code` of the error is `'invalid-input'`. See [The codes of an error](./options.md#the-codes-of-an-error).
 - `renderPDF` and `renderPDFBytes` do the same checks before they start their work.
 - A field with a name that the render does not know is an error. So a wrong name does not stay hidden.
 - A block with a `kind` that the render does not know is an error. The message has the list of the kinds.
