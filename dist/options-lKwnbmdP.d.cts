@@ -425,7 +425,7 @@ interface PDFNoteRefInput {
     readonly note: number;
     /**
      * The number of the note as text.
-     * @default The index of the note plus 1.
+     * @default The label of the note.
      */
     readonly label?: string | undefined;
     /**
@@ -433,6 +433,7 @@ interface PDFNoteRefInput {
      * @default 'Footnote' and the label.
      */
     readonly title?: string | undefined;
+    /** The look of the number. The default is superscript text in the look of the text around it. */
     readonly style?: PDFRunStyleInput | undefined;
 }
 /** A part of the inline content of a block. A string is a run of text. */
@@ -493,7 +494,11 @@ interface PDFListInput {
     readonly kind: 'list';
     /** @default 'bullet' */
     readonly listKind?: 'bullet' | 'ordered' | 'task' | undefined;
-    /** The numbering that the file names to a screen reader. The default comes from `listKind`. */
+    /**
+     * The numbering of the list: the marker of each item without a marker of its own, and the name
+     * of the numbering for a screen reader. A task list always has boxes.
+     * @default 'Disc' for a bullet list, 'Decimal' for an ordered list, 'None' for a task list.
+     */
     readonly numbering?: PDFListNumbering | undefined;
     /**
      * The number of the first item of an ordered list.
@@ -610,6 +615,12 @@ interface PDFNoteInput {
     readonly size?: number | undefined;
     readonly blocks: readonly PDFBlockInput[];
 }
+/**
+ * Returns the number of columns of a table: the length that its `columnWidths` must have. Each
+ * cell takes the first free column of its row, after the row spans from above. A program that
+ * makes a table pass its widths only when their number is this count.
+ */
+declare function countTableColumns(rows: readonly PDFTableRowInput[]): number;
 
 /**
  * The images of a render: each `src` loads one time, with four requests at the same time and with
@@ -868,5 +879,5 @@ declare function checkRenderOptions(options?: PDFRenderOptions): void;
  */
 declare function checkRenderInput(input: PDFRenderInput): void;
 
-export { checkRenderInput as ap, checkRenderOptions as aq };
+export { checkRenderInput as ap, checkRenderOptions as aq, countTableColumns as ar };
 export type { PDFPageInfo as $, PDFImageBlock as A, PDFImageBlockInput as B, PDFImageContext as C, PDFImageFile as D, PDFImageResult as E, PDFInline as F, PDFInlineInput as G, PDFLength as H, PDFLineBreak as I, PDFLineBreakInput as J, PDFLink as K, PDFLinkInput as L, PDFList as M, PDFListInput as N, PDFListItem as O, PDFRenderInput as P, PDFListItemInput as Q, PDFListMarker as R, PDFListNumbering as S, PDFMarginParts as T, PDFMarginText as U, PDFNote as V, PDFNoteInput as W, PDFNoteRef as X, PDFNoteRefInput as Y, PDFPageBreak as Z, PDFPageBreakInput as _, PDFRenderOptions as a, PDFPageSetup as a0, PDFPageSize as a1, PDFParagraph as a2, PDFParagraphInput as a3, PDFReportEntry as a4, PDFRule as a5, PDFRuleInput as a6, PDFRunStyle as a7, PDFRunStyleInput as a8, PDFStandardFontName as a9, PDFTable as aa, PDFTableCell as ab, PDFTableCellInput as ac, PDFTableInput as ad, PDFTableRow as ae, PDFTableRowInput as af, PDFTableStyle as ag, PDFTableStyleInput as ah, PDFTextBlock as ai, PDFTextRun as aj, PDFTextRunInput as ak, PDFToc as al, PDFTree as am, PDFUnmappedBlock as an, PDFUnmappedBlockInput as ao, PDFAlign as b, PDFAnchor as c, PDFBlock as d, PDFBlockInput as e, PDFBlockStyle as f, PDFBlockStyleInput as g, PDFBox as h, PDFCaption as i, PDFCaptionInput as j, PDFCodeBlock as k, PDFCodeBlockInput as l, PDFContainerBlock as m, PDFContainerBlockInput as n, PDFContainerStyle as o, PDFContainerStyleInput as p, PDFContentInput as q, PDFDirection as r, PDFFigure as s, PDFFigureInput as t, PDFFont as u, PDFFontFace as v, PDFFontSet as w, PDFFooterPage as x, PDFHeading as y, PDFHeadingInput as z };

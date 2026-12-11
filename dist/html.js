@@ -1,8 +1,11 @@
 import {
   HEADING_SIZES,
-  PDFSmithError,
-  TEXT_SIZE
-} from "./chunk-N3YRVLXN.js";
+  TEXT_SIZE,
+  counterText
+} from "./chunk-6OBMSOMR.js";
+import {
+  PDFSmithError
+} from "./chunk-OAOHO4C7.js";
 
 // src/html/readHTML.ts
 import { parse } from "parse5";
@@ -873,41 +876,6 @@ function integerOf(value) {
   const number = Number.parseInt(value, 10);
   return Number.isFinite(number) ? clamp(number, -MAX_COUNTER, MAX_COUNTER) : void 0;
 }
-var ROMAN = [
-  [1e3, "m"],
-  [900, "cm"],
-  [500, "d"],
-  [400, "cd"],
-  [100, "c"],
-  [90, "xc"],
-  [50, "l"],
-  [40, "xl"],
-  [10, "x"],
-  [9, "ix"],
-  [5, "v"],
-  [4, "iv"],
-  [1, "i"]
-];
-function counterText(value, numbering) {
-  const lower = numbering === "LowerAlpha" || numbering === "LowerRoman";
-  let text = "";
-  if ((numbering === "LowerRoman" || numbering === "UpperRoman") && value >= 1 && value <= 3999) {
-    let rest = value;
-    for (const [amount, letters] of ROMAN) {
-      while (rest >= amount) {
-        text += letters;
-        rest -= amount;
-      }
-    }
-  } else if ((numbering === "LowerAlpha" || numbering === "UpperAlpha") && value >= 1) {
-    for (let rest = value; rest > 0; rest = Math.floor((rest - 1) / 26)) {
-      text = String.fromCharCode(97 + (rest - 1) % 26) + text;
-    }
-  } else {
-    return String(value);
-  }
-  return lower ? text : text.toUpperCase();
-}
 var LIST_TYPES = /* @__PURE__ */ new Map([
   ["1", "Decimal"],
   ["a", "LowerAlpha"],
@@ -1437,12 +1405,14 @@ function eachElement(root, call) {
 function readHTML(html, options = {}) {
   if (typeof html !== "string") {
     throw new PDFSmithError(
-      "The first argument of `readHTML` is not a text. The reader makes the input of a render from a text of HTML. Pass the HTML as a string."
+      "The first argument of `readHTML` is not a text. The reader makes the input of a render from a text of HTML. Pass the HTML as a string.",
+      "invalid-input"
     );
   }
   if (typeof options !== "object" || options === null) {
     throw new PDFSmithError(
-      "The options of `readHTML` are not an object. The reader takes the address of the document and the function `onSkip` from them. Pass an object, or no second argument."
+      "The options of `readHTML` are not an object. The reader takes the address of the document and the function `onSkip` from them. Pass an object, or no second argument.",
+      "invalid-option"
     );
   }
   const { onSkip } = options;
@@ -1456,13 +1426,15 @@ function readHTML(html, options = {}) {
     }
     if (!valid) {
       throw new PDFSmithError(
-        'The option `baseURL` of `readHTML` is not an absolute URL. The reader resolves each relative address of the document with it. Pass a URL such as "https://example.com/docs/", or remove the option.'
+        'The option `baseURL` of `readHTML` is not an absolute URL. The reader resolves each relative address of the document with it. Pass a URL such as "https://example.com/docs/", or remove the option.',
+        "invalid-option"
       );
     }
   }
   if (onSkip !== void 0 && typeof onSkip !== "function") {
     throw new PDFSmithError(
-      "The option `onSkip` of `readHTML` is not a function. The reader calls it for each element that it does not put into the file. Pass a function, or remove the option."
+      "The option `onSkip` of `readHTML` is not a function. The reader calls it for each element that it does not put into the file. Pass a function, or remove the option.",
+      "invalid-option"
     );
   }
   const document = parse(html, { scriptingEnabled: false });

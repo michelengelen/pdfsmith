@@ -1,10 +1,6 @@
-// src/PDFSmithError.ts
-var PDFSmithError = class extends Error {
-  constructor(message) {
-    super(`pdfsmith: ${message}`);
-    this.name = "PDFSmithError";
-  }
-};
+import {
+  PDFSmithError
+} from "./chunk-OAOHO4C7.js";
 
 // src/fonts.ts
 var STANDARD_TEXT_FAMILY = "Helvetica";
@@ -38,6 +34,43 @@ function createFontSet(faces = [], textFamily = null, codeFamily = null) {
     codeFamily: codeFamily ?? STANDARD_CODE_FAMILY,
     fallback
   };
+}
+
+// src/numbering.ts
+var ROMAN = [
+  [1e3, "m"],
+  [900, "cm"],
+  [500, "d"],
+  [400, "cd"],
+  [100, "c"],
+  [90, "xc"],
+  [50, "l"],
+  [40, "xl"],
+  [10, "x"],
+  [9, "ix"],
+  [5, "v"],
+  [4, "iv"],
+  [1, "i"]
+];
+function counterText(value, numbering) {
+  const lower = numbering === "LowerAlpha" || numbering === "LowerRoman";
+  let text = "";
+  if ((numbering === "LowerRoman" || numbering === "UpperRoman") && value >= 1 && value <= 3999) {
+    let rest = value;
+    for (const [amount, letters] of ROMAN) {
+      while (rest >= amount) {
+        text += letters;
+        rest -= amount;
+      }
+    }
+  } else if ((numbering === "LowerAlpha" || numbering === "UpperAlpha") && value >= 1) {
+    for (let rest = value; rest > 0; rest = Math.floor((rest - 1) / 26)) {
+      text = String.fromCharCode(97 + (rest - 1) % 26) + text;
+    }
+  } else {
+    return String(value);
+  }
+  return lower ? text : text.toUpperCase();
 }
 
 // src/document.ts
@@ -247,7 +280,8 @@ var LINK_PROTOCOLS = /* @__PURE__ */ new Set(["http:", "https:", "mailto:", "tel
 function fail(path, problem, solution) {
   const place = path.length > MAX_PATH ? `${path.slice(0, 80)}...${path.slice(80 - MAX_PATH)}` : path;
   throw new PDFSmithError(
-    `The value at \`${place}\` of the input ${problem}. The render makes the file from the input, so it cannot use this value. ` + solution
+    `The value at \`${place}\` of the input ${problem}. The render makes the file from the input, so it cannot use this value. ` + solution,
+    "invalid-input"
   );
 }
 function show(value) {
@@ -505,21 +539,21 @@ function inlines(value, path, base, context) {
     }
     if (kind === "noteRef") {
       const part = fields(item, at, ["kind", "note", "label", "title", "style"]);
-      if (part.note === void 0 || context.notes === 0) {
+      if (part.note === void 0 || context.noteLabels.length === 0) {
         return fail(
           `${at}.note`,
           "names a note, and the input has no note of this index",
           "Pass the index of a note of the list `notes`."
         );
       }
-      const note = integer(part.note, `${at}.note`, 0, context.notes - 1, 0);
-      const label = part.label === void 0 ? String(note + 1) : string(part.label, `${at}.label`, MAX_NAME);
+      const note = integer(part.note, `${at}.note`, 0, context.noteLabels.length - 1, 0);
+      const label = part.label === void 0 ? context.noteLabels[note] : string(part.label, `${at}.label`, MAX_NAME);
       return {
         kind,
         note,
         label,
         title: part.title === void 0 ? `Footnote ${label}` : string(part.title, `${at}.title`, MAX_ALT),
-        style: runStyle(part.style, `${at}.style`, base)
+        style: runStyle(part.style, `${at}.style`, { ...base, verticalAlign: "superscript" })
       };
     }
     if (kind === "link") {
@@ -603,11 +637,22 @@ function caption(value, path, place, context) {
   }
   return { kind: "caption", ...textBlock(block2, path, style, PLAIN, context) };
 }
-function marker(listKind, index, checked) {
-  if (listKind === "ordered") {
-    return { kind: "text", text: `${index}.` };
+function marker(listKind, numbering, index, checked) {
+  if (listKind === "task") {
+    return { kind: "box", checked, alt: checked ? "Done" : "Not done" };
   }
-  return listKind === "task" ? { kind: "box", checked, alt: checked ? "Done" : "Not done" } : { kind: "disc" };
+  switch (numbering) {
+    case "None":
+      return { kind: "text", text: "" };
+    case "Disc":
+      return { kind: "disc" };
+    case "Circle":
+      return { kind: "circle" };
+    case "Square":
+      return { kind: "square" };
+    default:
+      return { kind: "text", text: `${counterText(index, numbering)}.` };
+  }
 }
 function listMarker(value, path) {
   const kind = isFields(value) ? value.kind : void 0;
@@ -744,13 +789,14 @@ function block(value, path, place, context) {
         "bullet"
       );
       const start = integer(item.start, `${path}.start`, 0, 1e9, 1);
+      const numbering = oneOf(item.numbering, `${path}.numbering`, NUMBERINGS, NUMBERING[listKind]);
       const itemPlace = { text: { ...text, spaceAfter: 3, indent: 0 }, depth: inside.depth };
       const items = list(item.items, `${path}.items`).map((entry, index) => {
         const at = `${path}.items[${index}]`;
         if (typeof entry === "string" || Array.isArray(entry)) {
           return {
             kind: "listItem",
-            marker: marker(listKind, start + index, false),
+            marker: marker(listKind, numbering, start + index, false),
             blocks: typeof entry === "string" ? [block(entry, at, itemPlace, context)] : blocks(entry, at, itemPlace, context)
           };
         }
@@ -764,14 +810,19 @@ function block(value, path, place, context) {
         }
         return {
           kind: "listItem",
-          marker: own.marker === void 0 ? marker(listKind, start + index, boolean(own.checked, `${at}.checked`, false)) : listMarker(own.marker, `${at}.marker`),
+          marker: own.marker === void 0 ? marker(
+            listKind,
+            numbering,
+            start + index,
+            boolean(own.checked, `${at}.checked`, false)
+          ) : listMarker(own.marker, `${at}.marker`),
           blocks: blocks(own.blocks, `${at}.blocks`, itemPlace, context)
         };
       });
       return {
         kind,
         listKind,
-        numbering: oneOf(item.numbering, `${path}.numbering`, NUMBERINGS, NUMBERING[listKind]),
+        numbering,
         style: blockStyle(item.style, `${path}.style`, {
           ...text,
           spaceBefore: 0,
@@ -1025,6 +1076,14 @@ function table(value, path, place, context) {
         "Pass a number or `null` for each column."
       );
     }
+    const columns = countTableColumns(item.rows);
+    if (columns > 0 && widths.length !== columns) {
+      return fail(
+        `${path}.columnWidths`,
+        `has ${widths.length} widths, and the table has ${columns} columns`,
+        "Pass one number or `null` for each column, or remove the field."
+      );
+    }
   }
   return {
     kind: "table",
@@ -1035,6 +1094,38 @@ function table(value, path, place, context) {
     direction: own,
     layout: boolean(item.layout, `${path}.layout`, false)
   };
+}
+function spanOf(value) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(Math.max(Math.trunc(value), 1), MAX_SPAN) : 1;
+}
+function countTableColumns(rows) {
+  const busy = [];
+  let width = 0;
+  rows.forEach((row, r) => {
+    const cells = Array.isArray(row) ? row : row.cells;
+    let col = 0;
+    for (const cell of Array.isArray(cells) ? cells : []) {
+      while (col < MAX_COLUMNS && (busy[col] ?? 0) > r) {
+        col += 1;
+      }
+      if (col >= MAX_COLUMNS) {
+        break;
+      }
+      const own = typeof cell === "object" && cell !== null ? cell : null;
+      const colSpan = spanOf(own?.colSpan);
+      let span = 1;
+      while (span < colSpan && col + span < MAX_COLUMNS && (busy[col + span] ?? 0) <= r) {
+        span += 1;
+      }
+      const until = r + Math.min(spanOf(own?.rowSpan), rows.length - r);
+      for (let c = col; c < col + span; c += 1) {
+        busy[c] = until;
+      }
+      col += span;
+      width = Math.max(width, col);
+    }
+  });
+  return width;
 }
 function readDocument(input) {
   const start = input.direction === "rtl" ? "right" : "left";
@@ -1050,10 +1141,13 @@ function readDocument(input) {
   });
   const noteList = input.notes === void 0 ? [] : list(input.notes, "notes");
   const images = [...input.images];
+  const noteLabels = noteList.map(
+    (item, index) => isFields(item) && item.label !== void 0 ? string(item.label, `notes[${index}].label`, MAX_NAME) : String(index + 1)
+  );
   const context = {
     images,
     sources: new Map(images.map((src, index) => [src, index])),
-    notes: noteList.length,
+    noteLabels,
     codeRun: input.codeFamily === void 0 ? CODE_RUN : { ...PLAIN, family: input.codeFamily },
     withoutAlt: /* @__PURE__ */ new Set(),
     anchors: /* @__PURE__ */ new Set(),
@@ -1068,7 +1162,7 @@ function readDocument(input) {
     const path = `notes[${index}]`;
     const note = fields(item, path, ["label", "size", "blocks"]);
     return {
-      label: note.label === void 0 ? String(index + 1) : string(note.label, `${path}.label`, MAX_NAME),
+      label: noteLabels[index],
       size: number(note.size, `${path}.size`, 0.5, MAX_FONT_SIZE, size),
       blocks: blocks(note.blocks, `${path}.blocks`, notePlace, context)
     };
@@ -1084,12 +1178,13 @@ function readDocument(input) {
 }
 
 export {
-  PDFSmithError,
   STANDARD_CODE_FAMILY,
   createFontSet,
+  counterText,
   TEXT_SIZE,
   HEADING_SIZES,
   wellFormedText,
+  countTableColumns,
   readDocument
 };
-//# sourceMappingURL=chunk-N3YRVLXN.js.map
+//# sourceMappingURL=chunk-6OBMSOMR.js.map

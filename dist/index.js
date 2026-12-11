@@ -1,10 +1,13 @@
 import {
-  PDFSmithError,
   STANDARD_CODE_FAMILY,
+  countTableColumns,
   createFontSet,
   readDocument,
   wellFormedText
-} from "./chunk-N3YRVLXN.js";
+} from "./chunk-6OBMSOMR.js";
+import {
+  PDFSmithError
+} from "./chunk-OAOHO4C7.js";
 
 // src/conformance.ts
 var START = 'The option `conformance` is "pdf-ua-1", but ';
@@ -15,25 +18,29 @@ function show(text) {
 function checkAccessibleInput(document) {
   if (document.title === null) {
     throw new PDFSmithError(
-      `${START}the input has no title. A file of PDF/UA-1 must have a title, which a reader shows in place of the file name. Give the field \`title\` of the input.`
+      `${START}the input has no title. A file of PDF/UA-1 must have a title, which a reader shows in place of the file name. Give the field \`title\` of the input.`,
+      "conformance"
     );
   }
   if (document.withoutAlt.length > 0) {
     throw new PDFSmithError(
-      `${START}the image ${show(document.withoutAlt[0])} has no alternative text. A screen reader cannot tell the content of the image. Give the field \`alt\` of the image, or an empty text for an image that only decorates the page.`
+      `${START}the image ${show(document.withoutAlt[0])} has no alternative text. A screen reader cannot tell the content of the image. Give the field \`alt\` of the image, or an empty text for an image that only decorates the page.`,
+      "conformance"
     );
   }
   if (document.skippedHeadings.length > 0) {
     const { level, previous, text } = document.skippedHeadings[0];
     throw new PDFSmithError(
-      previous === 0 ? `${START}the first heading ${show(text)} has the level ${level}. A file of PDF/UA-1 starts its headings at level 1, or a screen reader gives a wrong outline. Give the first heading the level 1.` : `${START}the heading ${show(text)} has the level ${level} after a heading of level ${previous}. A file of PDF/UA-1 does not skip a heading level, or a screen reader gives a wrong outline. Give the heading the level ${previous + 1} at most.`
+      previous === 0 ? `${START}the first heading ${show(text)} has the level ${level}. A file of PDF/UA-1 starts its headings at level 1, or a screen reader gives a wrong outline. Give the first heading the level 1.` : `${START}the heading ${show(text)} has the level ${level} after a heading of level ${previous}. A file of PDF/UA-1 does not skip a heading level, or a screen reader gives a wrong outline. Give the heading the level ${previous + 1} at most.`,
+      "conformance"
     );
   }
 }
 function checkAccessibleFonts(standardFonts) {
   if (standardFonts.length > 0) {
     throw new PDFSmithError(
-      `${START}the file uses the standard font ${standardFonts.join(", ")}, which is not a part of the file. A file of PDF/UA-1 holds each of its fonts, so each reader shows the same text. Pass the font files with the option \`fonts\`. The option \`font\` names the family of the text, and the option \`codeFont\` names the family of code.`
+      `${START}the file uses the standard font ${standardFonts.join(", ")}, which is not a part of the file. A file of PDF/UA-1 holds each of its fonts, so each reader shows the same text. Pass the font files with the option \`fonts\`. The option \`font\` names the family of the text, and the option \`codeFont\` names the family of code.`,
+      "conformance"
     );
   }
 }
@@ -78,17 +85,20 @@ var ADAM7 = [
 ];
 function notImage() {
   return new PDFSmithError(
-    "An image of the document is not a PNG or JPEG file that the render can read. The file gets the alternative text of the image in a frame in its place. Convert the image to PNG or JPEG in the option `resolveImage`, for example with a canvas."
+    "An image of the document is not a PNG or JPEG file that the render can read. The file gets the alternative text of the image in a frame in its place. Convert the image to PNG or JPEG in the option `resolveImage`, for example with a canvas.",
+    "image"
   );
 }
 function tooLarge() {
   return new PDFSmithError(
-    "An image of the document is larger than 20 MB or than 25,000,000 pixels. The render limits the size of one image, so the file gets the alternative text of the image in a frame in its place. Make the image smaller in the option `resolveImage`."
+    "An image of the document is larger than 20 MB or than 25,000,000 pixels. The render limits the size of one image, so the file gets the alternative text of the image in a frame in its place. Make the image smaller in the option `resolveImage`.",
+    "image"
   );
 }
 function noImage() {
   return new PDFSmithError(
-    "The render got no image for an image of the document. The file gets the alternative text of the image in a frame in its place. Make the option `resolveImage` return the bytes of the image, or ignore this error to skip the image."
+    "The render got no image for an image of the document. The file gets the alternative text of the image in a frame in its place. Make the option `resolveImage` return the bytes of the image, or ignore this error to skip the image.",
+    "image"
   );
 }
 function jpegHeader(bytes, view) {
@@ -255,7 +265,8 @@ async function fetchImage(src, { signal }) {
     response.body?.cancel().catch(() => {
     });
     throw new PDFSmithError(
-      "The server did not send an image of the document: the response has an error status. The file gets the alternative text of the image in a frame in its place. Make sure that the address of the image is correct, or load the image with the option `resolveImage`."
+      "The server did not send an image of the document: the response has an error status. The file gets the alternative text of the image in a frame in its place. Make sure that the address of the image is correct, or load the image with the option `resolveImage`.",
+      "image"
     );
   }
   const body = response.body;
@@ -304,7 +315,8 @@ function serverImages() {
         "pdfsmith: The render got no option `resolveImage` outside a browser, so it loads only `data:` images. A default request on a server can reach each host of the network of the server. Pass the option `resolveImage`, and load only the images of the hosts that you allow."
       );
       error = new PDFSmithError(
-        "The render loads only `data:` images outside a browser without the option `resolveImage`. A default request on a server can reach each host of the network of the server, so the file gets the alternative text of the image in a frame in its place. Pass the option `resolveImage`, and load only the images of the hosts that you allow."
+        "The render loads only `data:` images outside a browser without the option `resolveImage`. A default request on a server can reach each host of the network of the server, so the file gets the alternative text of the image in a frame in its place. Pass the option `resolveImage`, and load only the images of the hosts that you allow.",
+        "image"
       );
     }
     return Promise.reject(error);
@@ -392,7 +404,8 @@ async function loadImages(sources, settings, limit = MAX_TOTAL_SIZE) {
         continue;
       }
       full = new PDFSmithError(
-        "The images of the document are larger than 200 MB together. The render limits the size of all images, so the file gets the alternative text of this image and of each image after it in a frame. Make the images smaller in the option `resolveImage`, or split the document."
+        "The images of the document are larger than 200 MB together. The render limits the size of all images, so the file gets the alternative text of this image and of each image after it in a frame. Make the images smaller in the option `resolveImage`, or split the document.",
+        "image"
       );
     }
     if (onImageError !== void 0) {
@@ -401,7 +414,8 @@ async function loadImages(sources, settings, limit = MAX_TOTAL_SIZE) {
         error = result.error;
       } else if (full === null) {
         tooMany ??= new PDFSmithError(
-          "The document has more than 500 images. The render loads 500 images at most, so a document cannot send too many requests. The file gets the alternative text of each other image in a frame. Split the document, or ignore this error."
+          "The document has more than 500 images. The render loads 500 images at most, so a document cannot send too many requests. The file gets the alternative text of each other image in a frame. Split the document, or ignore this error.",
+          "image"
         );
         error = tooMany;
       }
@@ -3843,7 +3857,8 @@ function pageSizeOf(value) {
   const side = (length) => typeof length === "number" && length >= MIN_SIDE && length <= MAX_SIDE2;
   if (typeof size !== "object" || size === null || !side(size.width) || !side(size.height)) {
     throw new PDFSmithError(
-      'The option `pageSize` is not "a4", "letter", or a width and a height from 72 to 14,400 points. The render cannot make a page of another size. Pass "a4", "letter", or an object such as `{ width: 420, height: 595 }`, or remove the option to use A4.'
+      'The option `pageSize` is not "a4", "letter", or a width and a height from 72 to 14,400 points. The render cannot make a page of another size. Pass "a4", "letter", or an object such as `{ width: 420, height: 595 }`, or remove the option to use A4.',
+      "invalid-option"
     );
   }
   return { width: size.width, height: size.height };
@@ -3854,7 +3869,8 @@ function fontFaces(fonts) {
   }
   if (!Array.isArray(fonts) || fonts.length > MAX_FONTS) {
     throw new PDFSmithError(
-      "The option `fonts` is not a list of 64 fonts at most. The render reads each item as a font file with its family. Pass a list of objects with `family` and `data`, or remove the option to use the standard fonts."
+      "The option `fonts` is not a list of 64 fonts at most. The render reads each item as a font file with its family. Pass a list of objects with `family` and `data`, or remove the option to use the standard fonts.",
+      "invalid-option"
     );
   }
   const faces = fonts.map((font) => {
@@ -3862,7 +3878,8 @@ function fontFaces(fonts) {
     const data = font?.data;
     if (family.length === 0 || family.length > 100 || !FAMILY_NAME.test(family) || !(data instanceof Uint8Array || data instanceof ArrayBuffer) || font.weight !== void 0 && font.weight !== "normal" && font.weight !== "bold" || font.style !== void 0 && font.style !== "normal" && font.style !== "italic") {
       throw new PDFSmithError(
-        'An item of the option `fonts` is not a font. Each item needs a family name of letters, digits, spaces, `_`, or `-`, and the bytes of the font file in `data`. The `weight` is "normal" or "bold", and the `style` is "normal" or "italic". Correct the item, or remove it.'
+        'An item of the option `fonts` is not a font. Each item needs a family name of letters, digits, spaces, `_`, or `-`, and the bytes of the font file in `data`. The `weight` is "normal" or "bold", and the `style` is "normal" or "italic". Correct the item, or remove it.',
+        "invalid-option"
       );
     }
     return {
@@ -3878,7 +3895,8 @@ function fontFaces(fonts) {
     const key = `${face.family.toLowerCase()} ${face.bold} ${face.italic}`;
     if (keys.has(key)) {
       throw new PDFSmithError(
-        "Two items of the option `fonts` have the same family, weight, and style. The render cannot choose one of the two font files for the text. Remove one of the two items, or give it another family, weight, or style."
+        "Two items of the option `fonts` have the same family, weight, and style. The render cannot choose one of the two font files for the text. Remove one of the two items, or give it another family, weight, or style.",
+        "invalid-option"
       );
     }
     keys.add(key);
@@ -3888,22 +3906,48 @@ function fontFaces(fonts) {
 function checkFunction(value, name, use) {
   if (value !== void 0 && typeof value !== "function") {
     throw new PDFSmithError(
-      `The option \`${name}\` is not a function. The render calls it ${use}. Pass a function, or remove the option.`
+      `The option \`${name}\` is not a function. The render calls it ${use}. Pass a function, or remove the option.`,
+      "invalid-option"
     );
   }
 }
+var OPTION_KEYS = [
+  "pageSize",
+  "margin",
+  "fonts",
+  "font",
+  "codeFont",
+  "conformance",
+  "resolveImage",
+  "onImageError",
+  "header",
+  "footer",
+  "maxPages",
+  "onReport",
+  "signal"
+];
 function resolveOptions(options) {
   if (options !== void 0 && (typeof options !== "object" || options === null)) {
     throw new PDFSmithError(
-      "The options of the render are not an object. The render reads each option from its keys. Pass an object, or no second argument."
+      "The options of the render are not an object. The render reads each option from its keys. Pass an object, or no second argument.",
+      "invalid-option"
     );
+  }
+  for (const key in options) {
+    if (!OPTION_KEYS.includes(key)) {
+      throw new PDFSmithError(
+        `The render does not know the option \`${key}\`. An option with a wrong name would have no effect on the file. Use one of the names ${OPTION_KEYS.map((name) => `\`${name}\``).join(", ")}, or remove the option.`,
+        "invalid-option"
+      );
+    }
   }
   const { width, height } = pageSizeOf(options?.pageSize);
   const marginValue = options?.margin ?? DEFAULT_MARGIN;
   const margin = typeof marginValue === "string" && marginValue.length <= 100 && MARGIN.test(marginValue) ? marginsOf(marginValue) : null;
   if (margin === null || width - margin.left - margin.right < MIN_BODY || height - margin.top - margin.bottom < MIN_BODY) {
     throw new PDFSmithError(
-      'The option `margin` is not a list of CSS lengths that leaves 1 inch for the text. The render needs one to four lengths such as "20mm" or "1in 0.75in", and a text area of 1 inch at least in each direction. Pass such a value, or remove the option to use 1 inch.'
+      'The option `margin` is not a list of CSS lengths that leaves 1 inch for the text. The render needs one to four lengths such as "20mm" or "1in 0.75in", and a text area of 1 inch at least in each direction. Pass such a value, or remove the option to use 1 inch.',
+      "invalid-option"
     );
   }
   const header = options?.header;
@@ -3913,7 +3957,8 @@ function resolveOptions(options) {
   const maxPages = options?.maxPages;
   if (maxPages !== void 0 && (typeof maxPages !== "number" || !Number.isInteger(maxPages) || maxPages < 1 || maxPages > MAX_PAGES)) {
     throw new PDFSmithError(
-      "The option `maxPages` is not a whole number from 1 to 100,000. The render stops when the file needs more pages than this number. Pass such a number, or remove the option for no limit."
+      "The option `maxPages` is not a whole number from 1 to 100,000. The render stops when the file needs more pages than this number. Pass such a number, or remove the option for no limit.",
+      "invalid-option"
     );
   }
   const onReport = options?.onReport;
@@ -3925,25 +3970,29 @@ function resolveOptions(options) {
   const signal = options?.signal;
   if (signal !== void 0 && !isSignal(signal)) {
     throw new PDFSmithError(
-      "The option `signal` is not an `AbortSignal`. The render reads the signal to stop. Pass the `signal` of an `AbortController`, or remove the option."
+      "The option `signal` is not an `AbortSignal`. The render reads the signal to stop. Pass the `signal` of an `AbortController`, or remove the option.",
+      "invalid-option"
     );
   }
   const font = options?.font;
   if (font !== void 0 && (typeof font !== "string" || font.replace(CONTROL, "").trim() === "")) {
     throw new PDFSmithError(
-      "The option `font` is not a font name. The render takes the font of the text by this name, so it must be a text that is not empty. Pass the family of an item of the option `fonts`, or remove the option to use the first family."
+      "The option `font` is not a font name. The render takes the font of the text by this name, so it must be a text that is not empty. Pass the family of an item of the option `fonts`, or remove the option to use the first family.",
+      "invalid-option"
     );
   }
   const codeFont = options?.codeFont;
   if (codeFont !== void 0 && (typeof codeFont !== "string" || codeFont.replace(CONTROL, "").trim() === "")) {
     throw new PDFSmithError(
-      "The option `codeFont` is not a font name. The render takes the font of code by this name, so it must be a text that is not empty. Pass the family of an item of the option `fonts`, or remove the option to use Courier."
+      "The option `codeFont` is not a font name. The render takes the font of code by this name, so it must be a text that is not empty. Pass the family of an item of the option `fonts`, or remove the option to use Courier.",
+      "invalid-option"
     );
   }
   const conformance = options?.conformance;
   if (conformance !== void 0 && conformance !== "pdf-ua-1") {
     throw new PDFSmithError(
-      'The option `conformance` is not the name of a standard that the render knows. The render writes the identifier of the standard into the file, so it must know the name. Pass "pdf-ua-1", or remove the option for a file without a claim.'
+      'The option `conformance` is not the name of a standard that the render knows. The render writes the identifier of the standard into the file, so it must know the name. Pass "pdf-ua-1", or remove the option for a file without a claim.',
+      "invalid-option"
     );
   }
   return {
@@ -3988,35 +4037,55 @@ function languageOf(value) {
 function resolveInput(input, codeFamily = STANDARD_CODE_FAMILY) {
   if (typeof input !== "object" || input === null || !Array.isArray(input.blocks)) {
     throw new PDFSmithError(
-      "The input of the render has no list `blocks`. The render reads the content of the file from the blocks of the layout tree. Pass an object such as `{ blocks: [] }`."
+      "The input of the render has no list `blocks`. The render reads the content of the file from the blocks of the layout tree. Pass an object such as `{ blocks: [] }`.",
+      "invalid-input"
     );
   }
   const lang = input.lang ?? "en";
   if (languageOf(lang) === null) {
     throw new PDFSmithError(
-      'The field `lang` of the input is not a language tag. The file gives the language to a screen reader, so it must be a tag such as "en" or "de-CH". Pass a language tag, or remove the field to use "en".'
+      'The field `lang` of the input is not a language tag. The file gives the language to a screen reader, so it must be a tag such as "en" or "de-CH". Pass a language tag, or remove the field to use "en".',
+      "invalid-input"
     );
   }
   const direction = input.direction ?? "ltr";
   if (direction !== "ltr" && direction !== "rtl") {
     throw new PDFSmithError(
-      'The field `direction` of the input is not "ltr" or "rtl". The footer and the notes get this direction, so it must be one of the two directions. Pass "ltr" or "rtl", or remove the field to use "ltr".'
+      'The field `direction` of the input is not "ltr" or "rtl". The footer and the notes get this direction, so it must be one of the two directions. Pass "ltr" or "rtl", or remove the field to use "ltr".',
+      "invalid-input"
     );
   }
   const images = input.images ?? [];
   if (!Array.isArray(images) || images.some((src) => typeof src !== "string")) {
     throw new PDFSmithError(
-      "The field `images` of the input is not a list of addresses. The render reads the address of each image from this list. Pass a list of texts, or remove the field."
+      "The field `images` of the input is not a list of addresses. The render reads the address of each image from this list. Pass a list of texts, or remove the field.",
+      "invalid-input"
     );
   }
   for (const key in input) {
     if (!INPUT_KEYS.includes(key)) {
       throw new PDFSmithError(
-        `The input has the field \`${key}\`, which the render does not know. A field with a wrong name would have no effect on the file. Use one of the names ${INPUT_KEYS.map((name) => `\`${name}\``).join(", ")}, or remove the field.`
+        `The input has the field \`${key}\`, which the render does not know. A field with a wrong name would have no effect on the file. Use one of the names ${INPUT_KEYS.map((name) => `\`${name}\``).join(", ")}, or remove the field.`,
+        "invalid-input"
+      );
+    }
+  }
+  for (const key of ["title", "author", "subject"]) {
+    const value = input[key];
+    if (value !== void 0 && value !== null && typeof value !== "string") {
+      throw new PDFSmithError(
+        `The field \`${key}\` of the input is not a text. A reader shows this property of the file, so the render cannot use another value. Pass a text, or remove the field.`,
+        "invalid-input"
       );
     }
   }
   const keywords = input.keywords;
+  if (keywords !== void 0 && keywords !== null && typeof keywords !== "string" && !(Array.isArray(keywords) && keywords.every((item) => typeof item === "string"))) {
+    throw new PDFSmithError(
+      "The field `keywords` of the input is not a text or a list of texts. The file has the keywords as one of its properties, so the render cannot use another value. Pass a text or a list of texts, or remove the field.",
+      "invalid-input"
+    );
+  }
   const document = readDocument({
     direction,
     blocks: input.blocks,
@@ -4029,9 +4098,7 @@ function resolveInput(input, codeFamily = STANDARD_CODE_FAMILY) {
     title: propertyOf(input.title),
     author: propertyOf(input.author),
     subject: propertyOf(input.subject),
-    keywords: propertyOf(
-      Array.isArray(keywords) ? keywords.filter((item) => typeof item === "string").join(", ") : keywords
-    ),
+    keywords: propertyOf(Array.isArray(keywords) ? keywords.join(", ") : keywords),
     lang,
     direction,
     blocks: document.blocks,
@@ -5142,14 +5209,16 @@ async function renderPDFBytes(input, options) {
   const document = resolveInput(input, settings.codeFont ?? void 0);
   if (!hasPlatformBytes()) {
     throw new PDFSmithError(
-      "The render cannot run in this environment: its byte arrays are not the byte arrays of the platform. This is the case in jsdom, and the file would be broken there. Run the render in a browser or in Node without jsdom, for example in a test environment of Node."
+      "The render cannot run in this environment: its byte arrays are not the byte arrays of the platform. This is the case in jsdom, and the file would be broken there. Run the render in a browser or in Node without jsdom, for example in a test environment of Node.",
+      "environment"
     );
   }
   const { signal, onReport, header, footer, maxPages } = settings;
   const onPage = (count) => {
     if (count > maxPages) {
       throw new PDFSmithError(
-        `The file needs more than ${maxPages} pages, and the option \`maxPages\` is ${maxPages}. The render stops, so a small input cannot ask for a large file. Make the input shorter, or pass a higher number.`
+        `The file needs more than ${maxPages} pages, and the option \`maxPages\` is ${maxPages}. The render stops, so a small input cannot ask for a large file. Make the input shorter, or pass a higher number.`,
+        "page-limit"
       );
     }
   };
@@ -5175,7 +5244,8 @@ async function renderPDFBytes(input, options) {
     const file = openFont(face.data);
     if (file === null) {
       throw new PDFSmithError(
-        `The font file of the family "${face.family}" in the option \`fonts\` cannot be read. The render reads TrueType and OpenType files with one font, and it embeds a subset of the font. Pass the bytes of a .ttf or .otf file, or remove the item.`
+        `The font file of the family "${face.family}" in the option \`fonts\` cannot be read. The render reads TrueType and OpenType files with one font, and it embeds a subset of the font. Pass the bytes of a .ttf or .otf file, or remove the item.`,
+        "invalid-option"
       );
     }
     files.set(face, file);
@@ -5272,6 +5342,7 @@ export {
   PDFSmithError,
   checkRenderInput,
   checkRenderOptions,
+  countTableColumns,
   hasPlatformBytes,
   renderPDF,
   renderPDFBytes

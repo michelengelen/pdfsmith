@@ -1,12 +1,3 @@
-/**
- * A reader of PDF files for the tests. It reads the files that
- * `pdfkit` writes: the cross-reference table, the objects, the content streams, the fonts, the
- * link annotations, the named destinations, the outline, the image objects, and the structure tree
- * with the marked content of each element. It needs no library: `DecompressionStream` inflates the
- * streams in Node and in each browser.
- *
- * Each position is in points from the top-left corner of the page.
- */
 /** A name of PDF, for example `/Type`. */
 declare class PDFName {
     readonly name: string;

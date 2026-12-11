@@ -1,9 +1,23 @@
-import { P as PDFRenderInput, a as PDFRenderOptions } from './options-CRjZ4Un9.cjs';
-export { b as PDFAlign, c as PDFAnchor, d as PDFBlock, e as PDFBlockInput, f as PDFBlockStyle, g as PDFBlockStyleInput, h as PDFBox, i as PDFCaption, j as PDFCaptionInput, k as PDFCodeBlock, l as PDFCodeBlockInput, m as PDFContainerBlock, n as PDFContainerBlockInput, o as PDFContainerStyle, p as PDFContainerStyleInput, q as PDFContentInput, r as PDFDirection, s as PDFFigure, t as PDFFigureInput, u as PDFFont, v as PDFFontFace, w as PDFFontSet, x as PDFFooterPage, y as PDFHeading, z as PDFHeadingInput, A as PDFImageBlock, B as PDFImageBlockInput, C as PDFImageContext, D as PDFImageFile, E as PDFImageResult, F as PDFInline, G as PDFInlineInput, H as PDFLength, I as PDFLineBreak, J as PDFLineBreakInput, K as PDFLink, L as PDFLinkInput, M as PDFList, N as PDFListInput, O as PDFListItem, Q as PDFListItemInput, R as PDFListMarker, S as PDFListNumbering, T as PDFMarginParts, U as PDFMarginText, V as PDFNote, W as PDFNoteInput, X as PDFNoteRef, Y as PDFNoteRefInput, Z as PDFPageBreak, _ as PDFPageBreakInput, $ as PDFPageInfo, a0 as PDFPageSetup, a1 as PDFPageSize, a2 as PDFParagraph, a3 as PDFParagraphInput, a4 as PDFReportEntry, a5 as PDFRule, a6 as PDFRuleInput, a7 as PDFRunStyle, a8 as PDFRunStyleInput, a9 as PDFStandardFontName, aa as PDFTable, ab as PDFTableCell, ac as PDFTableCellInput, ad as PDFTableInput, ae as PDFTableRow, af as PDFTableRowInput, ag as PDFTableStyle, ah as PDFTableStyleInput, ai as PDFTextBlock, aj as PDFTextRun, ak as PDFTextRunInput, al as PDFToc, am as PDFTree, an as PDFUnmappedBlock, ao as PDFUnmappedBlockInput, ap as checkRenderInput, aq as checkRenderOptions } from './options-CRjZ4Un9.cjs';
+import { P as PDFRenderInput, a as PDFRenderOptions } from './options-lKwnbmdP.cjs';
+export { b as PDFAlign, c as PDFAnchor, d as PDFBlock, e as PDFBlockInput, f as PDFBlockStyle, g as PDFBlockStyleInput, h as PDFBox, i as PDFCaption, j as PDFCaptionInput, k as PDFCodeBlock, l as PDFCodeBlockInput, m as PDFContainerBlock, n as PDFContainerBlockInput, o as PDFContainerStyle, p as PDFContainerStyleInput, q as PDFContentInput, r as PDFDirection, s as PDFFigure, t as PDFFigureInput, u as PDFFont, v as PDFFontFace, w as PDFFontSet, x as PDFFooterPage, y as PDFHeading, z as PDFHeadingInput, A as PDFImageBlock, B as PDFImageBlockInput, C as PDFImageContext, D as PDFImageFile, E as PDFImageResult, F as PDFInline, G as PDFInlineInput, H as PDFLength, I as PDFLineBreak, J as PDFLineBreakInput, K as PDFLink, L as PDFLinkInput, M as PDFList, N as PDFListInput, O as PDFListItem, Q as PDFListItemInput, R as PDFListMarker, S as PDFListNumbering, T as PDFMarginParts, U as PDFMarginText, V as PDFNote, W as PDFNoteInput, X as PDFNoteRef, Y as PDFNoteRefInput, Z as PDFPageBreak, _ as PDFPageBreakInput, $ as PDFPageInfo, a0 as PDFPageSetup, a1 as PDFPageSize, a2 as PDFParagraph, a3 as PDFParagraphInput, a4 as PDFReportEntry, a5 as PDFRule, a6 as PDFRuleInput, a7 as PDFRunStyle, a8 as PDFRunStyleInput, a9 as PDFStandardFontName, aa as PDFTable, ab as PDFTableCell, ac as PDFTableCellInput, ad as PDFTableInput, ae as PDFTableRow, af as PDFTableRowInput, ag as PDFTableStyle, ah as PDFTableStyleInput, ai as PDFTextBlock, aj as PDFTextRun, ak as PDFTextRunInput, al as PDFToc, am as PDFTree, an as PDFUnmappedBlock, ao as PDFUnmappedBlockInput, ap as checkRenderInput, aq as checkRenderOptions, ar as countTableColumns } from './options-lKwnbmdP.cjs';
 
+/**
+ * The cause of an error of `pdfsmith`:
+ *
+ * - `invalid-input`: a value of the input is wrong. The message has the path of the value.
+ * - `invalid-option`: an option is wrong.
+ * - `conformance`: the input cannot give a file of the standard of the option `conformance`.
+ * - `page-limit`: the file needs more pages than the option `maxPages`.
+ * - `image`: the render cannot load or read an image. The option `onImageError` gets this error.
+ * - `invalid-file`: the bytes are not a PDF file that the reader of `pdfsmith/testing` can read.
+ * - `environment`: the render cannot run in this environment.
+ */
+type PDFSmithErrorCode = 'invalid-input' | 'invalid-option' | 'conformance' | 'page-limit' | 'image' | 'invalid-file' | 'environment';
 /** An error of `pdfsmith`. The message has the prefix `pdfsmith: `. */
 declare class PDFSmithError extends Error {
-    constructor(message: string);
+    /** The cause of the error. A program reads it to select its answer. */
+    readonly code: PDFSmithErrorCode;
+    constructor(message: string, code: PDFSmithErrorCode);
 }
 
 /**
@@ -34,3 +48,4 @@ declare function renderPDF(input: PDFRenderInput, options?: PDFRenderOptions): P
 declare function hasPlatformBytes(): boolean;
 
 export { PDFRenderInput, PDFRenderOptions, PDFSmithError, hasPlatformBytes, renderPDF, renderPDFBytes };
+export type { PDFSmithErrorCode };

@@ -1,3 +1,7 @@
+import {
+  PDFSmithError
+} from "./chunk-OAOHO4C7.js";
+
 // src/testing/readPDF.ts
 var PDFName = class {
   constructor(name) {
@@ -311,9 +315,16 @@ function colorHex(values) {
   ).join("").toUpperCase()}`;
 }
 async function readPDF(bytes) {
-  const text = latin1(bytes);
+  const text = bytes instanceof Uint8Array ? latin1(bytes) : "";
   const version = /^%PDF-(\d\.\d)/.exec(text)?.[1] ?? "";
-  const start = Number(/startxref\s+(\d+)/g.exec(text.slice(text.lastIndexOf("startxref")))[1]);
+  const startText = /startxref\s+(\d+)/.exec(text.slice(text.lastIndexOf("startxref")))?.[1];
+  if (version === "" || startText === void 0) {
+    throw new PDFSmithError(
+      "The argument of `readPDF` is not the bytes of a PDF file. The reader needs the header `%PDF-` at the start and the entry `startxref` at the end. Pass the `Uint8Array` that `renderPDFBytes` returns.",
+      "invalid-file"
+    );
+  }
+  const start = Number(startText);
   const offsets = /* @__PURE__ */ new Map();
   const cache = /* @__PURE__ */ new Map();
   const objectAt = (offset) => {
