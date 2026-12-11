@@ -1,0 +1,2 @@
+allowBuilds:
+  core-js: false # the benchmark needs no polyfill build

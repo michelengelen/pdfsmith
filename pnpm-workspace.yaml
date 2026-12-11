@@ -1,0 +1,2 @@
+allowBuilds:
+  esbuild: false # binary ships in the @esbuild/* optional dependency

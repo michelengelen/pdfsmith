@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types, build, and package
+    runs-on: ubuntu-latest
+    # A browser that does not answer must not keep a runner for hours.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm prettier:check
+      - run: pnpm eslint
+      - run: pnpm typescript
+      - run: pnpm build
+      - run: pnpm test:package
+
+  test-node:
+    name: Tests in Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    # A browser that does not answer must not keep a runner for hours.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  test-browser:
+    name: Tests in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    # A browser that does not answer must not keep a runner for hours.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+      - run: pnpm test:${{ matrix.browser }}
+
+  pdfua:
+    name: PDF/UA-1 validation with veraPDF
+    runs-on: ubuntu-latest
+    # A browser that does not answer must not keep a runner for hours.
+    timeout-minutes: 15
+    env:
+      VERAPDF_VERSION: 1.28.2
+      VERAPDF_SHA256: 687d4d8bcfec48c9f7e931cf78ed061f1eeccfba55d4cdc000ba9b4d8aa46ce6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Install a font with Hebrew and Arabic letters
+        run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
+      - name: Download veraPDF and check its file
+        run: |
+          curl -sSfL -o verapdf.jar "https://repo1.maven.org/maven2/org/verapdf/apps/greenfield-apps/${VERAPDF_VERSION}/greenfield-apps-${VERAPDF_VERSION}.jar"
+          echo "${VERAPDF_SHA256}  verapdf.jar" | sha256sum --check -
+      - run: pnpm validate:pdfua
+        env:
+          VERAPDF_JAR: verapdf.jar
