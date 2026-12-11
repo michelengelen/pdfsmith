@@ -1,0 +1,114 @@
+{
+  "name": "pdfsmith",
+  "version": "0.1.0-alpha.0",
+  "description": "pdfsmith makes a tagged PDF file from JSON or HTML, in a browser and in Node.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/michelengelen/pdfsmith.git"
+  },
+  "bugs": {
+    "url": "https://github.com/michelengelen/pdfsmith/issues"
+  },
+  "homepage": "https://github.com/michelengelen/pdfsmith#readme",
+  "keywords": [
+    "pdf",
+    "tagged-pdf",
+    "accessibility",
+    "a11y",
+    "layout",
+    "pdfkit",
+    "pdf-generator",
+    "html-to-pdf",
+    "json-to-pdf"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./html": {
+      "import": {
+        "types": "./dist/html.d.ts",
+        "default": "./dist/html.js"
+      },
+      "require": {
+        "types": "./dist/html.d.cts",
+        "default": "./dist/html.cjs"
+      }
+    },
+    "./testing": {
+      "import": {
+        "types": "./dist/testing.d.ts",
+        "default": "./dist/testing.js"
+      },
+      "require": {
+        "types": "./dist/testing.d.cts",
+        "default": "./dist/testing.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "dependencies": {
+    "bidi-js": "^1.1.0",
+    "fontkit": "^3.0.0",
+    "linebreak": "2.1.0",
+    "parse5": "^8.1.1",
+    "pdfkit": "^0.21.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@eslint/js": "10.0.1",
+    "@types/node": "^26.6.11",
+    "@vitest/browser-playwright": "4.1.11",
+    "esbuild": "0.28.2",
+    "eslint": "10.9.1",
+    "globals": "17.14.0",
+    "pdfjs-dist": "6.5.438",
+    "playwright": "1.63.0",
+    "prettier": "3.9.6",
+    "publint": "0.3.24",
+    "tsup": "^9.0.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.72.1",
+    "vitest": "4.1.11"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typescript": "tsc6 -p tsconfig.json",
+    "eslint": "eslint . --report-unused-disable-directives --max-warnings 0",
+    "prettier": "prettier --write .",
+    "prettier:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:chromium": "VITEST_BROWSER=chromium vitest run",
+    "test:firefox": "VITEST_BROWSER=firefox vitest run",
+    "test:webkit": "VITEST_BROWSER=webkit vitest run",
+    "test:browsers": "pnpm test:chromium && pnpm test:firefox && pnpm test:webkit",
+    "test:package": "publint && attw --pack . --profile node16",
+    "validate:pdfua": "node scripts/validatePDFUA.mjs",
+    "release:branch": "node scripts/releaseBranch.mjs",
+    "check": "pnpm prettier:check && pnpm eslint && pnpm typescript && pnpm test && pnpm build && pnpm test:package"
+  }
+}
